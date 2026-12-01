@@ -221,7 +221,10 @@ Start: eigenständig (`AGSFontEditor.App`) oder im Translator über *Tools → F
    **Umlaut erzeugen** zeichnet das gewählte `ä ö ü ë Ä Ö Ü Ë` als Grundbuchstaben mit zwei Punkten
    darüber (Punkte so dick wie die Striche; Großbuchstaben werden etwas kürzer, wenn oben kein Platz
    ist), **Fehlende Umlaute ergänzen** macht das für alle Umlaute, die der Schrift fehlen, leer sind
-   oder wie der Grundbuchstabe aussehen. Danach anschauen und ggf. nachbessern.
+   oder wie der Grundbuchstabe aussehen. **Fehlende Buchstaben ableiten** baut fehlende Buchstaben
+   aus ähnlichen: d, p, q aus b (und umgekehrt), u aus n, m und h aus n, n aus m oder h, l aus i,
+   W aus M, F aus E – praktisch für Schriften, die aus Bildern ausgeschnitten wurden
+   ([Grafik-Editor](Grafik-Editor.md#schrift-aus-dem-bild-nachbauen)). Danach anschauen und ggf. nachbessern.
 3. Zeichnen: **Linksklick** schaltet ein Pixel um, Ziehen malt; **Rechtsklick**/Ziehen löscht.
    Die blaue Linie ist die Grundlinie. **Width**/**Height** ändern die Größe, **Undo**/**Redo**
    mit Strg+Z / Strg+Y.

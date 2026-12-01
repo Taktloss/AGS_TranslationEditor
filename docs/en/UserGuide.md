@@ -215,7 +215,10 @@ Start: standalone (`AGSFontEditor.App`) or in the translator via *Tools → Font
    (e.g. `B` for `ß`) and then adjust it. The editor builds **umlauts** itself: **Build Umlaut** draws
    the selected `ä ö ü ë Ä Ö Ü Ë` as its base letter with two dots above (dots as thick as the strokes;
    capitals are made a little shorter if there is no room above), **Add Missing Umlauts** does this for
-   every umlaut the font lacks, has empty, or draws like the base letter. Check them afterwards.
+   every umlaut the font lacks, has empty, or draws like the base letter. **Derive Missing Letters**
+   builds missing letters from similar ones: d, p, q from b (and the other way round), u from n, m and
+   h from n, n from m or h, l from i, W from M, F from E – handy for fonts cut from images
+   ([Image Editor](Image-Editor.md#rebuilding-the-lettering-as-a-font)). Check them afterwards.
 3. Drawing: **left click** toggles a pixel, dragging paints; **right click**/dragging erases.
    The blue line is the baseline. **Width**/**Height** change the size, **Undo**/**Redo** with
    Ctrl+Z / Ctrl+Y.

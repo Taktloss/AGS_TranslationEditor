@@ -103,18 +103,21 @@ example), you can build a WFN font from it so the translation looks the same:
    **Font from Image...** again. With your font selected, the editor asks whether to add the letters;
    they are lined up on the baseline of the letters already there.
 5. The status bar names the letters still missing. **✎** next to the font list opens the font in
-   the font editor: draw the missing letters there (e.g. from similar ones) and save with *Save Font
-   As* under the same name. When the font editor is closed, the texts are drawn with the changed font.
+   the font editor: **Derive Missing Letters** builds e.g. d, p, q from b, u, m and h from n, l from i.
+   Draw the rest there and save with *Save Font As* under the same name. When the font editor is closed, the texts are drawn with the changed font.
 
 Good to know:
 
-- The background is the most common color on the edge of the selection; everything that stands out
-  clearly from it counts as letter. Plain or dark backgrounds work best; gradients or patterns behind
-  the words would end up in the letters.
+- The editor reads the background from the edge of the selection, for each spot from the nearest
+  edge pixels, so gradients work too. Everything that stands out clearly from it counts as letter.
+  Letters touching the edge do not disturb this. Patterns behind the words (wood, stone) can still
+  end up in the letters; then select more closely.
 - Letters that touch are split by the usual letter widths. The status bar says so; check those
   letters in the font editor.
-- WFN fonts have one color: the shading of the original becomes the text color (and the outline, if
-  set); the shape of the letters stays.
+- Normally the font has one color: the shading of the original becomes the text color. With
+  **Shaded** next to the button, a shaded WFN font (16 shades) keeps the light and dark parts of the
+  letters; the chosen text color is then the middle brightness. The game never loads this font (the
+  texts are drawn into the images), so this works with every AGS version.
 - A letter that appears twice is taken from its first place. A later cut replaces letters the font
   already has.
 - Keep the font file: the editor needs it to change the texts later. The game does not, as the texts

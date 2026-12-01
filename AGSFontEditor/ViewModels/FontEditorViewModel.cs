@@ -518,6 +518,53 @@ namespace AGSFontEditor.ViewModels
                   + (failed.Count > 0 ? " " + Loc.F("Too small to build: {0}.", string.Join(" ", failed)) : "");
         }
 
+        /// <summary>Builds the letters the font lacks from similar ones it has (b → d, p, q; n → u, m, h; ...).</summary>
+        [RelayCommand]
+        private void DeriveMissingLetters()
+        {
+            EditableFont? font = Editable;
+            if (font == null || SelectedFont == null)
+                return;
+            if (font.EditBlocker != null)
+            {
+                StatusText = font.EditBlocker;
+                return;
+            }
+            TranslationOptions options = SelectedEncoding.ToOptions();
+            int Code(char c) => FontCoverage.EngineCode(c.ToString(), options);
+            var derived = GlyphDeriver.Missing(c => Code(c) is int code and >= 0 ? font.GetEditGlyph(code) : null);
+            var built = new List<string>();
+            foreach (GlyphDeriver.Derived d in derived)
+            {
+                int code = Code(d.Letter);
+                if (code < 0)
+                    continue;
+                try
+                {
+                    font.SetGlyph(code, d.Glyph);
+                }
+                catch (AgsFormatException ex)
+                {
+                    StatusText = Loc.F("Could not change the glyph: {0}", ex.Message);
+                    return;
+                }
+                UpdateCell(font, EnsureCell(font, code));
+                built.Add($"{d.Letter} ← {d.From}");
+            }
+            if (built.Count == 0)
+            {
+                StatusText = Loc.T("No missing letter can be built from the letters this font has.");
+                return;
+            }
+            SelectedFont.IsModified = true;
+            ApplyFilter();
+            _undo.Clear();
+            _redo.Clear();
+            LoadEditor();
+            RenderPreview();
+            StatusText = Loc.F("Built from similar letters: {0}. Please check them before saving.", string.Join(", ", built));
+        }
+
         partial void OnSelectedCellChanged(GlyphCellViewModel? value)
         {
             _undo.Clear();

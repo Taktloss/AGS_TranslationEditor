@@ -27,17 +27,18 @@ namespace AGSTools
 
         /// <summary>
         /// Finds the letters of <paramref name="text"/> (one line; spaces separate words) in <paramref name="area"/>
-        /// of <paramref name="image"/>. The background is the most common color on the area's border; pixels
-        /// clearly farther from it than the background's own noise belong to letters.
+        /// of <paramref name="image"/>. The background behind each pixel comes from the area's border (so
+        /// gradients work); pixels that stand out clearly from it belong to letters.
         /// </summary>
+        /// <param name="shaded">Keep the shading of the letters (a 4-bit glyph per letter, see <see cref="WfnFont.IsShaded"/>).</param>
         /// <returns>Null if the area holds no letters at all.</returns>
-        public static CutResult? Cut(SpriteImage image, PixelArea area, string text)
+        public static CutResult? Cut(SpriteImage image, PixelArea area, string text, bool shaded = false)
         {
             int x0 = Math.Clamp(area.X, 0, image.Width), y0 = Math.Clamp(area.Y, 0, image.Height);
             int x1 = Math.Clamp(area.X + area.Width, 0, image.Width), y1 = Math.Clamp(area.Y + area.Height, 0, image.Height);
             if (x1 <= x0 || y1 <= y0)
                 return null;
-            bool[,] ink = InkMask(image, x0, y0, x1, y1);
+            var (ink, shades) = InkMask(image, x0, y0, x1, y1);
             int w = x1 - x0, h = y1 - y0;
 
             var letters = new List<string>();
@@ -104,12 +105,12 @@ namespace AGSTools
             {
                 var (start, end) = runs[i];
                 int glyphBottom = -1;
-                var glyph = new WfnGlyph(end - start + 1 + spacing, height);
+                var glyph = new WfnGlyph(end - start + 1 + spacing, height, null, shaded ? 4 : 1);
                 for (int y = 0; y < height; y++)
                     for (int x = start; x <= end; x++)
                         if (ink[x, top + y])
                         {
-                            glyph[x - start, y] = true;
+                            glyph.SetShade(x - start, y, shaded ? shades[x, top + y] : 1);
                             glyphBottom = Math.Max(glyphBottom, y);
                         }
                 if (!Descenders.Contains(letters[i]) && glyphBottom >= 0)
@@ -210,14 +211,21 @@ namespace AGSTools
                     {
                         done += weights[letter + k];
                         int target = start + (int)Math.Round((end - start + 1) * done / total);
-                        int radius = Math.Max(1, (int)(unit / 3)), cut = target, least = int.MaxValue;
+                        // The widths are a good guess, so look only next to it: further away the thin middle of an o
+                        // or the arch of an n would look like a joint. Ink in two places (top and bottom of a
+                        // round letter) counts as more than a joint, which is ink in one place.
+                        int radius = Math.Max(1, (int)(unit / 5)), cut = target, least = int.MaxValue;
                         for (int x = Math.Max(from + 1, target - radius); x <= Math.Min(end - 1, target + radius); x++)
                         {
-                            int inkCount = 0;
+                            int inkCount = 0, blobs = 0;
                             for (int y = 0; y < h; y++)
                                 if (ink[x, y])
+                                {
                                     inkCount++;
-                            int score = inkCount * 1000 + Math.Abs(x - target);
+                                    if (y == 0 || !ink[x, y - 1])
+                                        blobs++;
+                                }
+                            int score = (inkCount + 2 * Math.Max(0, blobs - 1)) * 1000 + Math.Abs(x - target);
                             if (score < least)
                             {
                                 least = score;
@@ -304,55 +312,134 @@ namespace AGSTools
             return moved;
         }
 
-        /// <summary>Which pixels of the area are letter, not background.</summary>
-        private static bool[,] InkMask(SpriteImage image, int x0, int y0, int x1, int y1)
+        /// <summary>
+        /// Which pixels of the area are letter, not background, and their shade (1-15, 8 the usual letter color,
+        /// lower darker, higher lighter) for shaded fonts.
+        /// </summary>
+        private static (bool[,] Mask, int[,] Shade) InkMask(SpriteImage image, int x0, int y0, int x1, int y1)
         {
             int w = x1 - x0, h = y1 - y0;
-            var border = new Dictionary<uint, int>();
-            void Count(uint c)
-            {
-                uint key = c >> 24 < 128 ? 0u : c | 0xFF000000;
-                border[key] = border.GetValueOrDefault(key) + 1;
-            }
-            for (int x = x0; x < x1; x++)
-            {
-                Count(image[x, y0]);
-                Count(image[x, y1 - 1]);
-            }
-            for (int y = y0; y < y1; y++)
-            {
-                Count(image[x0, y]);
-                Count(image[x1 - 1, y]);
-            }
-            uint background = border.OrderByDescending(p => p.Value).First().Key;
             var mask = new bool[w, h];
-            if (background == 0)
+            var shade = new int[w, h];
+
+            // The border, once around: top left to right, right top to bottom, bottom right to left, left bottom to top
+            var ring = new List<(int X, int Y)>();
+            for (int x = 0; x < w; x++) ring.Add((x, 0));
+            for (int y = 1; y < h; y++) ring.Add((w - 1, y));
+            for (int x = w - 2; x >= 0 && h > 1; x--) ring.Add((x, h - 1));
+            for (int y = h - 2; y > 0 && w > 1; y--) ring.Add((0, y));
+
+            int transparent = ring.Count(p => image[x0 + p.X, y0 + p.Y] >> 24 < 128);
+            if (transparent * 2 >= ring.Count)
             {
                 // Transparent background: everything visible is letter
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
                         mask[x, y] = image[x0 + x, y0 + y] >> 24 >= 128;
-                return mask;
+                Shades(image, x0, y0, mask, shade);
+                return (mask, shade);
             }
-            // How far each pixel is from the background; the cut between background and letters is the
-            // threshold that separates the two groups best (Otsu), so shaded and anti-aliased strokes stay whole
+
+            // Border pixels that differ from the border around them are letters reaching the edge: they get the
+            // middle color of their neighbors on the border, so the background is not taken from a letter
+            var clean = new uint[ring.Count];
+            const int Reach = 4;
+            for (int i = 0; i < ring.Count; i++)
+            {
+                var near = new List<uint>();
+                for (int k = -Reach; k <= Reach; k++)
+                {
+                    var (bx, by) = ring[((i + k) % ring.Count + ring.Count) % ring.Count];
+                    near.Add(Opaque(image[x0 + bx, y0 + by]));
+                }
+                uint middle = MedianColor(near);
+                uint own = Opaque(image[x0 + ring[i].X, y0 + ring[i].Y]);
+                clean[i] = Distance(own, middle) > 96 ? middle : own;
+            }
+            var edge = new Dictionary<(int, int), uint>();
+            for (int i = 0; i < ring.Count; i++)
+                edge[ring[i]] = clean[i];
+
+            // The background behind each pixel: the cleaned border pixels of its row and column, the nearer ones
+            // counting more, so gradients and vignettes are followed
             var distance = new int[w, h];
             var histogram = new int[766];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
                     uint c = image[x0 + x, y0 + y];
-                    int d = c >> 24 < 128 ? 0 : Distance(c, background);
+                    int d = 0;
+                    if (c >> 24 >= 128)
+                    {
+                        double r = 0, g = 0, b = 0, sum = 0;
+                        void Add(uint e, int far)
+                        {
+                            double weight = 1.0 / Math.Max(1, far);
+                            r += weight * ((e >> 16) & 0xFF);
+                            g += weight * ((e >> 8) & 0xFF);
+                            b += weight * (e & 0xFF);
+                            sum += weight;
+                        }
+                        Add(edge[(0, y)] , x + 1);
+                        Add(edge[(w - 1, y)], w - x);
+                        Add(edge[(x, 0)], y + 1);
+                        Add(edge[(x, h - 1)], h - y);
+                        uint background = 0xFF000000 | (uint)Math.Round(r / sum) << 16 | (uint)Math.Round(g / sum) << 8 | (uint)Math.Round(b / sum);
+                        d = Distance(c, background);
+                    }
                     distance[x, y] = d;
                     histogram[d]++;
                 }
+            // The cut between background and letters is the threshold that separates the two groups best
+            // (Otsu), so shaded and anti-aliased strokes stay whole
             int threshold = Otsu(histogram, w * h);
             if (threshold < 0)
-                return mask;
+                return (mask, shade);
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                     mask[x, y] = distance[x, y] > threshold;
-            return mask;
+            Shades(image, x0, y0, mask, shade);
+            return (mask, shade);
+        }
+
+        /// <summary>Shades of the letter pixels by brightness: the middle brightness is shade 8, the darkest 1, the lightest 15.</summary>
+        private static void Shades(SpriteImage image, int x0, int y0, bool[,] mask, int[,] shade)
+        {
+            var light = new List<int>();
+            for (int y = 0; y < mask.GetLength(1); y++)
+                for (int x = 0; x < mask.GetLength(0); x++)
+                    if (mask[x, y])
+                        light.Add(Luminance(image[x0 + x, y0 + y]));
+            if (light.Count == 0)
+                return;
+            light.Sort();
+            int min = light[0], mid = light[light.Count / 2], max = light[^1];
+            for (int y = 0; y < mask.GetLength(1); y++)
+                for (int x = 0; x < mask.GetLength(0); x++)
+                {
+                    if (!mask[x, y])
+                        continue;
+                    int l = Luminance(image[x0 + x, y0 + y]);
+                    double s = l <= mid
+                        ? 1 + 7.0 * (l - min) / Math.Max(1, mid - min)
+                        : 8 + 7.0 * (l - mid) / Math.Max(1, max - mid);
+                    shade[x, y] = Math.Clamp((int)Math.Round(s), 1, 15);
+                }
+        }
+
+        private static int Luminance(uint c) => (int)(((c >> 16) & 0xFF) * 299 + ((c >> 8) & 0xFF) * 587 + (c & 0xFF) * 114) / 1000;
+
+        private static uint Opaque(uint c) => c >> 24 < 128 ? 0xFF000000 : c | 0xFF000000;
+
+        /// <summary>The color with the per-channel middle values.</summary>
+        private static uint MedianColor(List<uint> colors)
+        {
+            uint Channel(int shift)
+            {
+                var v = colors.Select(c => (c >> shift) & 0xFF).OrderBy(x => x).ToList();
+                return v[v.Count / 2];
+            }
+            return 0xFF000000 | Channel(16) << 16 | Channel(8) << 8 | Channel(0);
         }
 
         /// <summary>The value that splits the histogram into the two most distinct groups; -1 if all values are 0.</summary>
