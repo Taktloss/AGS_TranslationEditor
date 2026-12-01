@@ -907,15 +907,100 @@ namespace AGSFontEditor.ViewModels
                 StatusText = Loc.T("Could not open: ") + string.Join("; ", errors);
         }
 
+        /// <summary>
+        /// Adds a font file, or reads it again if it is in the list (e.g. after letters were drawn in the font
+        /// editor); the texts written with it are drawn anew.
+        /// </summary>
         private SpriteFontChoice AddFontFile(string path)
         {
             string key = "file:" + Path.GetFullPath(path);
-            if (Fonts.FirstOrDefault(f => f.Key == key) is { } known)
-                return known;
             GameFont font = GameFont.FromFile(path);
             var choice = new SpriteFontChoice(Loc.F("{0} (file)", Path.GetFileName(path)), EditableFont.Open(font), key);
-            Fonts.Add(choice);
+            int index = Fonts.IndexOf(Fonts.FirstOrDefault(f => f.Key == key)!);
+            if (index < 0)
+            {
+                Fonts.Add(choice);
+                return choice;
+            }
+            SpriteFontChoice old = Fonts[index];
+            bool wasSelected = SelectedFont == old;
+            Fonts[index] = choice;
+            old.Font.Dispose();
+            if (wasSelected)
+                SelectedFont = choice;
+            foreach (var (id, layers) in _layers.ToList())
+                if (layers.Any(l => l.FontKey == key))
+                    SetState(id, _base.GetValueOrDefault(id), layers, show: SelectedItem?.Id == id);
             return choice;
+        }
+
+        /// <summary>The selected font if it is a WFN file the letters from the image can be added to.</summary>
+        public string? FontFileToExtend =>
+            SelectedFont is { Key: var key } && key.StartsWith("file:", StringComparison.Ordinal)
+            && key.EndsWith(".wfn", StringComparison.OrdinalIgnoreCase) && File.Exists(key[5..]) ? key[5..] : null;
+
+        /// <summary>
+        /// Cuts the letters of the words in the "Original" field out of the selection of the game's image and puts
+        /// them into a WFN font file: into the file at <paramref name="fontPath"/> if <paramref name="addToFile"/>
+        /// (letters it has are replaced), else into a new font that is saved there. The font is then selected to write with; missing letters are drawn in the font editor.
+        /// </summary>
+        public bool FontFromSelection(string fontPath, bool addToFile)
+        {
+            if (SelectedItem is not { } item || _sprites == null)
+                return false;
+            if (Selection is not { Width: > 0 } sel)
+            {
+                StatusText = Loc.T("Select the words in the image first.");
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(OriginalText))
+            {
+                StatusText = Loc.T("Enter the words of the selection in the \"Original\" field, letter by letter as in the image.");
+                return false;
+            }
+            var cut = GlyphCutter.Cut(Original(item.Id), new PixelArea(sel.X, sel.Y, sel.Width, sel.Height), OriginalText);
+            if (cut == null || cut.Glyphs.Count == 0)
+            {
+                StatusText = Loc.T("No letters found in the selection.");
+                return false;
+            }
+            try
+            {
+                bool exists = addToFile && File.Exists(fontPath);
+                WfnFont font = exists ? WfnFont.Read(fontPath) : new WfnFont();
+                int? Code(string s) => FontCoverage.EngineCode(s, _encoding) is int c and >= 0 ? c : null;
+                List<int> codes = GlyphCutter.AddTo(font, cut, Code);
+                if (codes.Count == 0)
+                {
+                    StatusText = Loc.T("The letters cannot be stored in a WFN font with the game's encoding.");
+                    return false;
+                }
+                string temp = fontPath + ".tmp";
+                File.WriteAllBytes(temp, font.ToArray());
+                File.Move(temp, fontPath, overwrite: true);
+                SelectedFont = AddFontFile(fontPath);
+                var missing = new List<string>();
+                for (char ch = 'A'; ch <= 'z'; ch++)
+                    if (char.IsLetter(ch) && Code(ch.ToString()) is int c && !font.HasGlyph(c))
+                        missing.Add(ch.ToString());
+                string letters = string.Join(" ", cut.Glyphs.Select(g => g.Text));
+                string status = exists
+                    ? Loc.F("{0}: {1} letters from the image added ({2}).", Path.GetFileName(fontPath), cut.Glyphs.Count, letters)
+                    : Loc.F("{0} created with {1} letters from the image ({2}).", Path.GetFileName(fontPath), cut.Glyphs.Count, letters);
+                if (cut.Split > 0)
+                    status += " " + Loc.F("Letters that touched were split ({0}); check them in the font editor.", cut.Split);
+                if (cut.NotFound > 0)
+                    status += " " + Loc.F("{0} letters were not found; does the \"Original\" field match the selection?", cut.NotFound);
+                if (missing.Count > 0)
+                    status += " " + Loc.F("Still missing: {0}. Cut them from other images or draw them in the font editor.", string.Join("", missing));
+                StatusText = status;
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AgsFormatException)
+            {
+                StatusText = Loc.F("Could not save the font: {0}", ex.Message);
+                return false;
+            }
         }
 
         /// <summary>Called by the view with the pixel picked by Ctrl+click.</summary>

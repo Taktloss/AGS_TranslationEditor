@@ -58,6 +58,9 @@ namespace AGSFontEditor.Views
                     ViewModel.AddFontFiles(files.Select(f => f.Path.LocalPath));
             };
 
+            this.FindControl<Button>("BtnFontFromImage")!.Click += async (s, e) => await FontFromImage();
+            this.FindControl<Button>("BtnEditFont")!.Click += (s, e) => EditFont();
+
             Closing += OnClosing;
             Closed += (s, e) => ViewModel.Dispose();
         }
@@ -96,6 +99,53 @@ namespace AGSFontEditor.Views
             });
             if (files.Count > 0)
                 await ViewModel.LoadGameAsync(files[0].Path.LocalPath);
+        }
+
+        /// <summary>Cuts the letters of the selection into the selected WFN file or, if the user wants, a new one.</summary>
+        private async Task FontFromImage()
+        {
+            string? path = ViewModel.FontFileToExtend;
+            if (path != null && !await Dialogs.YesNo(this, Loc.F("Add the letters to {0}? Letters it has already are replaced. (No: create a new font file.)", Path.GetFileName(path))))
+                path = null;
+            if (path == null)
+            {
+                var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+                {
+                    Title = Loc.T("Save the Font from the Image As"),
+                    SuggestedFileName = "lettering.wfn",
+                    DefaultExtension = "wfn",
+                    ShowOverwritePrompt = true,
+                    FileTypeChoices = new FilePickerFileType[] { new(Loc.T("WFN Fonts")) { Patterns = new[] { "*.wfn" } } },
+                });
+                if (file == null)
+                    return;
+                path = file.Path.LocalPath;
+                if (ViewModel.IsGameFolder(Path.GetDirectoryName(path)!))
+                {
+                    await Dialogs.Message(this, Loc.T("Please choose a folder other than the game folder: files there change the game."));
+                    return;
+                }
+                // A new font replaces whatever file had the name before
+                ViewModel.FontFromSelection(path, addToFile: false);
+                return;
+            }
+            ViewModel.FontFromSelection(path, addToFile: true);
+        }
+
+        /// <summary>Opens the selected font file in the font editor; when that closes, the font is read again.</summary>
+        private void EditFont()
+        {
+            if (ViewModel.SelectedFont is not { Key: var key } || !key.StartsWith("file:", StringComparison.Ordinal))
+            {
+                ViewModel.StatusText = Loc.T("Choose a font file first (Font File... or Font from Image...); the game's own fonts are edited in the font editor.");
+                return;
+            }
+            string path = key[5..];
+            var editor = new FontEditorViewModel();
+            editor.OpenFontFiles(new[] { path });
+            var window = new FontEditorWindow(editor);
+            window.Closed += (s, e) => { if (File.Exists(path)) ViewModel.AddFontFiles(new[] { path }); };
+            window.Show(this);
         }
 
         private async Task<string?> PickFolder(string title)

@@ -1,0 +1,405 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace AGSTools
+{
+    /// <summary>
+    /// Cuts the letters of a known text (e.g. "New Game" on a menu button) out of an image, as the start of a
+    /// WFN font that looks like the lettering. Letters the image does not have are drawn by hand later.
+    /// </summary>
+    public static class GlyphCutter
+    {
+        /// <summary>One letter cut from the image.</summary>
+        /// <param name="Text">The letter (one text element, e.g. "e" or "ä").</param>
+        /// <param name="Glyph">Its pixels from the top of the line, with the letter spacing on the right.</param>
+        public sealed record CutGlyph(string Text, WfnGlyph Glyph);
+
+        /// <param name="Glyphs">The letters in text order; a letter that appears twice is cut once.</param>
+        /// <param name="Space">Width of the gap between words, if the text has more than one word.</param>
+        /// <param name="Baseline">Row (from the top of the line) on which letters without descenders stand.</param>
+        /// <param name="Split">Letters that touched their neighbor and were split (worth a look).</param>
+        /// <param name="NotFound">Letters of the text there were too few shapes in the image for.</param>
+        public sealed record CutResult(IReadOnlyList<CutGlyph> Glyphs, int? Space, int Height, int Baseline, int Split, int NotFound);
+
+        private const string Descenders = "gjpqyQ,;";
+
+        /// <summary>
+        /// Finds the letters of <paramref name="text"/> (one line; spaces separate words) in <paramref name="area"/>
+        /// of <paramref name="image"/>. The background is the most common color on the area's border; pixels
+        /// clearly farther from it than the background's own noise belong to letters.
+        /// </summary>
+        /// <returns>Null if the area holds no letters at all.</returns>
+        public static CutResult? Cut(SpriteImage image, PixelArea area, string text)
+        {
+            int x0 = Math.Clamp(area.X, 0, image.Width), y0 = Math.Clamp(area.Y, 0, image.Height);
+            int x1 = Math.Clamp(area.X + area.Width, 0, image.Width), y1 = Math.Clamp(area.Y + area.Height, 0, image.Height);
+            if (x1 <= x0 || y1 <= y0)
+                return null;
+            bool[,] ink = InkMask(image, x0, y0, x1, y1);
+            int w = x1 - x0, h = y1 - y0;
+
+            var letters = new List<string>();
+            var spaceBefore = new List<bool>();
+            bool sawSpace = false;
+            TextElementEnumerator e = StringInfo.GetTextElementEnumerator(text.Replace("[", " "));
+            while (e.MoveNext())
+            {
+                string s = e.GetTextElement();
+                if (string.IsNullOrWhiteSpace(s))
+                {
+                    sawSpace = letters.Count > 0;
+                    continue;
+                }
+                letters.Add(s);
+                spaceBefore.Add(sawSpace);
+                sawSpace = false;
+            }
+            if (letters.Count == 0)
+                return null;
+
+            // Columns with ink, grouped into runs separated by empty columns
+            var runs = new List<(int Start, int End)>();
+            for (int x = 0; x < w; x++)
+            {
+                bool any = false;
+                for (int y = 0; y < h && !any; y++)
+                    any = ink[x, y];
+                if (!any)
+                    continue;
+                if (runs.Count > 0 && runs[^1].End == x - 1)
+                    runs[^1] = (runs[^1].Start, x);
+                else
+                    runs.Add((x, x));
+            }
+            if (runs.Count == 0)
+                return null;
+
+            int splits;
+            (runs, splits) = Assign(runs, letters, ink, h);
+
+            // Rows of the line: from the highest to the lowest ink
+            int top = h, bottom = -1;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (ink[x, y])
+                    {
+                        top = Math.Min(top, y);
+                        bottom = Math.Max(bottom, y);
+                    }
+            int height = bottom - top + 1;
+
+            // Spacing: the usual gap between letters of a word; the space: the gap between words minus that
+            var letterGaps = new List<int>();
+            var wordGaps = new List<int>();
+            for (int i = 1; i < Math.Min(runs.Count, letters.Count); i++)
+                (spaceBefore[i] ? wordGaps : letterGaps).Add(runs[i].Start - runs[i - 1].End - 1);
+            int spacing = letterGaps.Count > 0 ? Math.Max(1, Median(letterGaps)) : Math.Max(1, height / 8);
+            int? space = wordGaps.Count > 0 ? Math.Max(1, Median(wordGaps) - spacing) : null;
+
+            var glyphs = new List<CutGlyph>();
+            var bottoms = new List<int>();
+            for (int i = 0; i < Math.Min(runs.Count, letters.Count); i++)
+            {
+                var (start, end) = runs[i];
+                int glyphBottom = -1;
+                var glyph = new WfnGlyph(end - start + 1 + spacing, height);
+                for (int y = 0; y < height; y++)
+                    for (int x = start; x <= end; x++)
+                        if (ink[x, top + y])
+                        {
+                            glyph[x - start, y] = true;
+                            glyphBottom = Math.Max(glyphBottom, y);
+                        }
+                if (!Descenders.Contains(letters[i]) && glyphBottom >= 0)
+                    bottoms.Add(glyphBottom);
+                if (glyphs.Any(g => g.Text == letters[i]))
+                    continue;
+                glyphs.Add(new CutGlyph(letters[i], glyph));
+            }
+            int baseline = bottoms.Count > 0 ? Mode(bottoms) : height - 1;
+            return new CutResult(glyphs, space, height, baseline, splits, Math.Max(0, letters.Count - runs.Count));
+        }
+
+        /// <summary>Rough width of a letter compared to an average one, to tell which pieces hold which letters.</summary>
+        private static double Weight(string letter) => letter switch
+        {
+            "i" or "l" or "j" or "!" or "." or "," or ";" or ":" or "'" or "|" or "I" or "1" => 0.4,
+            "t" or "f" or "r" => 0.7,
+            "m" or "w" or "M" or "W" => 1.5,
+            _ => 1.0,
+        };
+
+        /// <summary>
+        /// Gives every letter its columns: pieces of ink that belong to one letter (the strokes of a quote, a
+        /// broken O) are joined, a piece holding letters that touch is split. Which pieces go together is chosen
+        /// so the widths fit the letters best, so a touching "Lo" is split and not the wide "m" next to it.
+        /// </summary>
+        /// <returns>One column range per letter (fewer if the letters cannot all be placed) and how many splits.</returns>
+        private static (List<(int Start, int End)> Runs, int Splits) Assign(List<(int Start, int End)> runs, List<string> letters, bool[,] ink, int h)
+        {
+            const int MaxJoin = 4, MaxSplit = 12;
+            int n = runs.Count, m = letters.Count;
+            double[] weights = letters.Select(Weight).ToArray();
+            double unit = runs.Sum(r => r.End - r.Start + 1) / weights.Sum(); // ink columns per average letter
+            double penalty = unit * unit * 0.1;
+            double Cost(int width, double weight) => (width - unit * weight) * (width - unit * weight);
+
+            // best[i, j]: cheapest way to give the first i pieces to the first j letters
+            var best = new double[n + 1, m + 1];
+            var step = new (int Pieces, int Letters)[n + 1, m + 1];
+            for (int i = 0; i <= n; i++)
+                for (int j = 0; j <= m; j++)
+                    best[i, j] = double.PositiveInfinity;
+            best[0, 0] = 0;
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < m; j++)
+                {
+                    if (double.IsPositiveInfinity(best[i, j]))
+                        continue;
+                    // One piece holds 1..MaxSplit letters
+                    double weight = 0;
+                    for (int k = 1; k <= MaxSplit && j + k <= m; k++)
+                    {
+                        weight += weights[j + k - 1];
+                        double c = best[i, j] + Cost(runs[i].End - runs[i].Start + 1, weight) + (k - 1) * penalty * 4;
+                        if (c < best[i + 1, j + k])
+                        {
+                            best[i + 1, j + k] = c;
+                            step[i + 1, j + k] = (1, k);
+                        }
+                    }
+                    // 2..MaxJoin pieces make one letter
+                    for (int p = 2; p <= MaxJoin && i + p <= n; p++)
+                    {
+                        double c = best[i, j] + Cost(runs[i + p - 1].End - runs[i].Start + 1, weights[j]) + (p - 1) * penalty;
+                        if (c < best[i + p, j + 1])
+                        {
+                            best[i + p, j + 1] = c;
+                            step[i + p, j + 1] = (p, 1);
+                        }
+                    }
+                }
+            if (double.IsPositiveInfinity(best[n, m]))
+                return (runs.Take(m).ToList(), 0); // more pieces than letters can explain: keep the first ones
+
+            var groups = new List<(int Pieces, int Letters)>();
+            for (int i = n, j = m; i > 0;)
+            {
+                var s = step[i, j];
+                groups.Add(s);
+                i -= s.Pieces;
+                j -= s.Letters;
+            }
+            groups.Reverse();
+
+            var result = new List<(int Start, int End)>();
+            int piece = 0, letter = 0, splits = 0;
+            foreach (var (pieces, count) in groups)
+            {
+                int start = runs[piece].Start, end = runs[piece + pieces - 1].End;
+                if (count == 1)
+                    result.Add((start, end));
+                else
+                {
+                    // Split where the ink is thinnest near where the widths say the letters meet
+                    double total = Enumerable.Range(letter, count).Sum(k => weights[k]), done = 0;
+                    int from = start;
+                    for (int k = 0; k < count - 1; k++)
+                    {
+                        done += weights[letter + k];
+                        int target = start + (int)Math.Round((end - start + 1) * done / total);
+                        int radius = Math.Max(1, (int)(unit / 3)), cut = target, least = int.MaxValue;
+                        for (int x = Math.Max(from + 1, target - radius); x <= Math.Min(end - 1, target + radius); x++)
+                        {
+                            int inkCount = 0;
+                            for (int y = 0; y < h; y++)
+                                if (ink[x, y])
+                                    inkCount++;
+                            int score = inkCount * 1000 + Math.Abs(x - target);
+                            if (score < least)
+                            {
+                                least = score;
+                                cut = x;
+                            }
+                        }
+                        cut = Math.Clamp(cut, from + 1, end);
+                        int inkAtCut = least / 1000;
+                        // A thin joint (a pixel or two) belongs to neither letter
+                        result.Add((from, cut - 1));
+                        from = inkAtCut <= 2 && cut < end ? cut + 1 : cut;
+                        splits++;
+                    }
+                    result.Add((from, end));
+                }
+                piece += pieces;
+                letter += count;
+            }
+            return (result, splits);
+        }
+
+        /// <summary>
+        /// Puts the cut letters into <paramref name="font"/> (replacing letters it has), lined up on the
+        /// font's baseline so letters cut from different images fit together. Returns the codes set.
+        /// </summary>
+        /// <param name="code">The font's character code of a letter, or null if the font cannot hold it.</param>
+        public static List<int> AddTo(WfnFont font, CutResult cut, Func<string, int?> code)
+        {
+            int offset = 0;
+            if (Baseline(font, code) is int fontBaseline)
+            {
+                offset = fontBaseline - cut.Baseline;
+                if (offset < 0)
+                {
+                    // The new letters reach higher: move every glyph of the font down
+                    for (int c = 0; c < font.Glyphs.Count; c++)
+                        if (font.Glyphs[c] is { IsEmpty: false } g)
+                            font.SetGlyph(c, Shift(g, -offset));
+                    offset = 0;
+                }
+            }
+            var set = new List<int>();
+            foreach (CutGlyph g in cut.Glyphs)
+            {
+                if (code(g.Text) is not int c)
+                    continue;
+                font.SetGlyph(c, Shift(g.Glyph, offset));
+                set.Add(c);
+            }
+            if (cut.Space is int space && code(" ") is int sp && !font.HasGlyph(sp))
+            {
+                font.SetGlyph(sp, new WfnGlyph(space, Math.Max(1, font.Height)));
+                set.Add(sp);
+            }
+            return set;
+        }
+
+        /// <summary>The row most letters of the font stand on, or null if it has no letters to tell.</summary>
+        public static int? Baseline(WfnFont font, Func<string, int?> code)
+        {
+            var bottoms = new List<int>();
+            for (char ch = '!'; ch <= '~'; ch++)
+            {
+                if (Descenders.Contains(ch) || code(ch.ToString()) is not int c || font.GetGlyph(c) is not { IsEmpty: false } g)
+                    continue;
+                for (int y = g.Height - 1; y >= 0; y--)
+                    if (Enumerable.Range(0, g.Width).Any(x => g.GetShade(x, y) != 0))
+                    {
+                        bottoms.Add(y);
+                        break;
+                    }
+            }
+            return bottoms.Count > 0 ? Mode(bottoms) : null;
+        }
+
+        private static WfnGlyph Shift(WfnGlyph glyph, int down)
+        {
+            if (down == 0)
+                return glyph;
+            var moved = new WfnGlyph(glyph.Width, glyph.Height + down, null, glyph.BitsPerPixel);
+            for (int y = 0; y < glyph.Height; y++)
+                for (int x = 0; x < glyph.Width; x++)
+                    moved.SetShade(x, y + down, glyph.GetShade(x, y));
+            return moved;
+        }
+
+        /// <summary>Which pixels of the area are letter, not background.</summary>
+        private static bool[,] InkMask(SpriteImage image, int x0, int y0, int x1, int y1)
+        {
+            int w = x1 - x0, h = y1 - y0;
+            var border = new Dictionary<uint, int>();
+            void Count(uint c)
+            {
+                uint key = c >> 24 < 128 ? 0u : c | 0xFF000000;
+                border[key] = border.GetValueOrDefault(key) + 1;
+            }
+            for (int x = x0; x < x1; x++)
+            {
+                Count(image[x, y0]);
+                Count(image[x, y1 - 1]);
+            }
+            for (int y = y0; y < y1; y++)
+            {
+                Count(image[x0, y]);
+                Count(image[x1 - 1, y]);
+            }
+            uint background = border.OrderByDescending(p => p.Value).First().Key;
+            var mask = new bool[w, h];
+            if (background == 0)
+            {
+                // Transparent background: everything visible is letter
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        mask[x, y] = image[x0 + x, y0 + y] >> 24 >= 128;
+                return mask;
+            }
+            // How far each pixel is from the background; the cut between background and letters is the
+            // threshold that separates the two groups best (Otsu), so shaded and anti-aliased strokes stay whole
+            var distance = new int[w, h];
+            var histogram = new int[766];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    uint c = image[x0 + x, y0 + y];
+                    int d = c >> 24 < 128 ? 0 : Distance(c, background);
+                    distance[x, y] = d;
+                    histogram[d]++;
+                }
+            int threshold = Otsu(histogram, w * h);
+            if (threshold < 0)
+                return mask;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    mask[x, y] = distance[x, y] > threshold;
+            return mask;
+        }
+
+        /// <summary>The value that splits the histogram into the two most distinct groups; -1 if all values are 0.</summary>
+        private static int Otsu(int[] histogram, int total)
+        {
+            double sum = 0;
+            for (int i = 0; i < histogram.Length; i++)
+                sum += (double)i * histogram[i];
+            if (sum == 0)
+                return -1;
+            double sumBelow = 0, best = -1;
+            int below = 0, threshold = 0;
+            for (int t = 0; t < histogram.Length; t++)
+            {
+                below += histogram[t];
+                if (below == 0)
+                    continue;
+                int above = total - below;
+                if (above == 0)
+                    break;
+                sumBelow += (double)t * histogram[t];
+                double meanBelow = sumBelow / below, meanAbove = (sum - sumBelow) / above;
+                double between = (double)below * above * (meanBelow - meanAbove) * (meanBelow - meanAbove);
+                if (between > best)
+                {
+                    best = between;
+                    threshold = t;
+                }
+            }
+            return threshold;
+        }
+
+        private static int Distance(uint a, uint b)
+        {
+            int dr = (int)((a >> 16) & 0xFF) - (int)((b >> 16) & 0xFF);
+            int dg = (int)((a >> 8) & 0xFF) - (int)((b >> 8) & 0xFF);
+            int db = (int)(a & 0xFF) - (int)(b & 0xFF);
+            return Math.Abs(dr) + Math.Abs(dg) + Math.Abs(db);
+        }
+
+        private static int Median(List<int> values)
+        {
+            var sorted = values.OrderBy(v => v).ToList();
+            return sorted[sorted.Count / 2];
+        }
+
+        private static int Mode(List<int> values) =>
+            values.GroupBy(v => v).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).First().Key;
+    }
+}

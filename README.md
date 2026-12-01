@@ -40,7 +40,7 @@ A TRS file should look like this example
 ### Documentation ###
 * User guide: [English](docs/en/UserGuide.md) · [Deutsch](docs/Anleitung.md) (translation workflow, special characters, font editor, checklist)
 * Font editor step by step with pictures (umlauts, accents, quotation marks): [English](docs/en/Font-Editor.md) · [Deutsch](docs/Font-Editor.md)
-* Image editor for text painted into pictures (letters, maps, menus) and room backgrounds (signs, posters), installed as a patch next to the game: [English](docs/en/Image-Editor.md) · [Deutsch](docs/Grafik-Editor.md)
+* Image editor for text painted into pictures (letters, maps, menus) and room backgrounds (signs, posters), installed as a patch next to the game; it can also rebuild lettering painted into the pictures as a WFN font: [English](docs/en/Image-Editor.md) · [Deutsch](docs/Grafik-Editor.md)
 * Command line tool AGSTranslate: [English](docs/en/CLI.md) · [Deutsch](docs/CLI.md)
 * Test a translation in the game without touching the game folder (Linux): `tools/ags-test.sh --help`, described in chapter 12 of the user guide
 * Live mode (Linux and Windows): see every text of the running game in the translator and correct it while playing (start it with `ags-test.sh --live`, or attach to a game that is already running with the *Attach* button in the live panel; usage in chapter 13 of the user guide, how the hook works: [English](docs/en/Live-Hook.md) · [Deutsch](docs/Live-Hook.md))
