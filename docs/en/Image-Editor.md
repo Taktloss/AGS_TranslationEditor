@@ -13,11 +13,13 @@ with `AGSFontEditor.App --images [game]`.
 
 1. [Finding pictures](#finding-pictures)
 2. [Changing them in the editor](#changing-them-in-the-editor)
-3. [Changing them in a paint program](#changing-them-in-a-paint-program)
-4. [Room backgrounds](#room-backgrounds)
-5. [Creating and installing a patch](#creating-and-installing-a-patch)
-6. [Command line](#command-line)
-7. [Good to know](#good-to-know)
+3. [Seeing them in the game](#seeing-them-in-the-game)
+4. [Overview: texts in images](#overview-texts-in-images)
+5. [Changing them in a paint program](#changing-them-in-a-paint-program)
+6. [Room backgrounds](#room-backgrounds)
+7. [Creating and installing a patch](#creating-and-installing-a-patch)
+8. [Command line](#command-line)
+9. [Good to know](#good-to-know)
 
 ## Finding pictures
 
@@ -42,20 +44,47 @@ them in an image viewer.
 
 For short texts (buttons, headings, signs) the editor itself is enough:
 
-1. **Select an area:** drag over the old text with the left mouse button. Right click removes the
-   selection.
-2. **Pick a color:** Ctrl+click on the background next to the text.
-3. **Fill Selection with Color** paints over the old text.
-4. **Write the text:** enter it (several lines are possible), choose font and alignment, pick the
+1. **Select an area:** drag closely around the old text with the left mouse button. Right click
+   removes the selection.
+2. **Remove the old text:** *Fill from Surroundings* fills the selection from the pixels around it.
+   Plain colors stay plain and gradients carry on; fine patterns become soft. Or pick a color with
+   Ctrl+click and paint over the text with *Fill Selection with Color*.
+3. **Write the text:** enter it (several lines are possible), choose font and alignment, pick the
    text color with Ctrl+click or type it as `#RRGGBB`, turn on an outline if needed, then *Write
-   Text*. The text is centered vertically in the selection.
+   Text*. The text is centered vertically in the selection. In *Original words* you can note what
+   was there before; it shows in the [overview](#overview-texts-in-images).
+
+**Texts stay editable.** Every text you write is a layer of its own on top of the picture and is
+listed above the text fields. Clicking it loads its wording, font, color and area back into the
+fields; after changing them, *Apply to Selected Text* takes the new version, and *Remove* deletes
+the text (the picture under it comes back). Filling changes the picture *under* the texts; the
+texts stay on top.
 
 The text is drawn with the game's fonts, pixel for pixel as in the game. If the original fonts lack
 characters of your language, load your own `agsfntN.wfn` or `.ttf` with *Font File...*. The status
 bar names characters the font does not have.
 
-*Undo* (Ctrl+Z) takes back the last step, *Back to Original* drops all changes of the picture.
-*Show original* shows the unchanged picture for comparison.
+*Undo* (Ctrl+Z) takes back the last step, *Back to Original* drops all changes and texts of the
+picture. *Show original* shows the unchanged picture for comparison. *Replace with PNG...* replaces
+the whole picture; its texts are dropped.
+
+## Seeing them in the game
+
+For pictures the game shows on a GUI or as a room object, the *In the game* box appears at the
+top. It shows the picture where the game has it: on its GUI with the GUI's background color,
+background image and the other buttons, or as an object on the room background with the other
+objects. An orange frame marks the picture. If it is shown in several places, the list next to the
+box picks the place. This shows whether the new label fits in with the other buttons.
+
+All pictures appear as you edited them; *Show original* swaps only the selected one for the
+original. It is a preview: labels, button texts, scaling and whatever scripts change while playing
+are not drawn. The tools are locked while *In the game* is on.
+
+## Overview: texts in images
+
+The third list on the left, *Texts in images*, shows all pictures you wrote texts into, each with
+`original words → new words`. The filter searches both. This helps to check at the end that all
+texts in pictures are translated and consistent.
 
 ## Changing them in a paint program
 
@@ -99,6 +128,10 @@ Exported backgrounds are named `room075-bg1.png` (`bg1` is the main background).
   (script, hotspots, masks) is the original, byte for byte.
 - `sprites/` and `rooms/`: your changed pictures as PNG, so you can continue later with
   *Load PNG Folder...*
+- `texts/`: the written texts (`texts.json`) and the pictures under them. *Load PNG Folder...*
+  brings them back as editable texts. Font files are opened again if they are still in the same
+  place; otherwise the texts are kept but drawn only after *Font File...*. The game does not need
+  this folder.
 
 If only sprites or only rooms changed, only that part is written.
 

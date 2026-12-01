@@ -187,9 +187,10 @@
         <Setter Property="Foreground" Value="{DynamicResource Th.OnAccent}" />
         <Setter Property="Opacity" Value="0.75" />
     </Style>
+    <!-- Disabled like any other button: a light accent with light text was unreadable in light themes -->
     <Style Selector="Button.primary:disabled /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.AccentMuted}" />
-        <Setter Property="Foreground" Value="{DynamicResource Th.OnAccentMuted}" />
+        <Setter Property="Background" Value="{DynamicResource Th.Input}" />
+        <Setter Property="Foreground" Value="{DynamicResource Th.TextDim}" />
     </Style>
 
     <!-- A calm hint box with an info icon -->

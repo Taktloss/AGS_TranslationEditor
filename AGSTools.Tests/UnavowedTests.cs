@@ -149,3 +149,32 @@ public class UnavowedTests
         Assert.True(issue.LooksLikeBaseLetter);
     }
 }
+
+public class UnavowedLayoutTests
+{
+    [GameFileFact]
+    public void Gui_and_room_object_places_are_read()
+    {
+        GameFileSource source = GameFileSource.Open(UnavowedTests.GamePath("Unavowed.exe"));
+        GameData game = GameDataReader.Read(source.ReadMainGameData());
+
+        Assert.NotEmpty(game.Guis);
+        Assert.Equal(game.GuiImages.Count(i => i.Role == GuiImageRole.Button), game.GuiButtons.Count(b => b.Image > 0));
+        Assert.All(game.Guis, g => Assert.True(g.Width > 0 && g.Height > 0 && g.Width <= 4 * game.Width, g.Name));
+        // Every button a GUI lists exists, and every button belongs to exactly one GUI
+        var listed = game.Guis.SelectMany(g => g.Controls).Where(c => c.Type == GuiControlType.Button).Select(c => c.Index).ToList();
+        Assert.All(listed, i => Assert.InRange(i, 0, game.GuiButtons.Count - 1));
+        Assert.Equal(game.GuiButtons.Count, listed.Distinct().Count());
+        Assert.All(game.GuiButtons, b => Assert.True(b.X >= -b.Width && b.Width > 0, b.Name));
+
+        int objects = 0;
+        foreach (var (name, read) in source.EnumerateRooms())
+        {
+            RoomData room = RoomReader.Read(name, read(), game.TextEncoding);
+            Assert.Equal(room.ObjectSprites.Count, room.ObjectPlaces.Count);
+            Assert.All(room.ObjectPlaces, p => Assert.True(p.X > -2000 && p.X < 10_000 && p.Y > -2000 && p.Y < 10_000, $"{name}: {p}"));
+            objects += room.ObjectPlaces.Count;
+        }
+        Assert.True(objects > 50, $"only {objects} room objects");
+    }
+}

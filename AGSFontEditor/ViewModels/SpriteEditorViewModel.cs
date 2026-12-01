@@ -64,6 +64,17 @@ namespace AGSFontEditor.ViewModels
         public string UsesText => Uses.Count <= 2 ? string.Join("\n", Uses) : string.Join("\n", Uses.Take(2)) + "\n" + Loc.F("and {0} more", Uses.Count - 2);
         public string UsesTip => string.Join("\n", Uses);
 
+        /// <summary>The editable texts written into this image.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasTexts))]
+        [NotifyPropertyChangedFor(nameof(TextsText))]
+        private IReadOnlyList<TextLayer> _texts = Array.Empty<TextLayer>();
+
+        public bool HasTexts => Texts.Count > 0;
+
+        /// <summary>"Original → translation", one line per text.</summary>
+        public string TextsText => string.Join("\n", Texts.Select(t => t.Summary));
+
         public string Label => IsRoom ? Loc.F("Room {0}", Number) : $"{Number}";
         public string SizeText => IsRoom ? Loc.F("background {0} · {1} × {2}", Id.Frame + 1, Width, Height) : $"{Width} × {Height}";
 
@@ -80,7 +91,8 @@ namespace AGSFontEditor.ViewModels
     }
 
     /// <summary>A game font to write text with.</summary>
-    public sealed record SpriteFontChoice(string Name, EditableFont Font)
+    /// <param name="Key">"game:N" or "file:path", how text layers name their font.</param>
+    public sealed record SpriteFontChoice(string Name, EditableFont Font, string Key)
     {
         public override string ToString() => Name;
     }
@@ -98,11 +110,25 @@ namespace AGSFontEditor.ViewModels
         private GameRooms? _rooms;
         private readonly List<SpriteItemViewModel> _all = new();
         private List<SpriteItemViewModel>? _allRooms;
+        /// <summary>What the patch gets: the pixels of <see cref="_base"/> with the <see cref="_layers"/> drawn on them.</summary>
         private readonly Dictionary<ImageId, SpriteImage> _edited = new();
-        private readonly Dictionary<ImageId, Stack<SpriteImage>> _undo = new();
+        /// <summary>Pixel changes (fill, PNG import), under the text layers; missing means the game's image.</summary>
+        private readonly Dictionary<ImageId, SpriteImage> _base = new();
+        private readonly Dictionary<ImageId, TextLayer[]> _layers = new();
+        private readonly Dictionary<ImageId, Stack<EditState>> _undo = new();
         private TranslationOptions _encoding = new() { AnsiCodepage = 1252 };
+        private SpritePlaces? _places;
+
+        /// <summary>An image's state for undo: its pixel changes (null: none) and its texts.</summary>
+        private sealed record EditState(SpriteImage? Base, TextLayer[] Layers);
 
         public ObservableCollection<SpriteItemViewModel> Items { get; } = new();
+
+        /// <summary>The texts of the selected image.</summary>
+        public ObservableCollection<TextLayer> Layers { get; } = new();
+
+        /// <summary>Where the game shows the selected sprite, for the preview.</summary>
+        public ObservableCollection<SpritePlace> PreviewPlaces { get; } = new();
         public ObservableCollection<SpriteFontChoice> Fonts { get; } = new();
         public IReadOnlyList<int> ZoomLevels { get; } = new[] { 1, 2, 3, 4, 6, 8 };
         public IReadOnlyList<string> AlignNames { get; } = new[] { Loc.T("Left"), Loc.T("Centered"), Loc.T("Right") };
@@ -111,22 +137,60 @@ namespace AGSFontEditor.ViewModels
         [NotifyPropertyChangedFor(nameof(HasSelection))]
         [NotifyPropertyChangedFor(nameof(SelectedInfo))]
         [NotifyPropertyChangedFor(nameof(SelectedIsRoom))]
+        [NotifyPropertyChangedFor(nameof(CanEdit))]
         private SpriteItemViewModel? _selectedItem;
 
         [ObservableProperty]
         private string _filterText = "";
 
-        /// <summary>0: sprites, 1: room backgrounds.</summary>
+        /// <summary>0: sprites, 1: room backgrounds, 2: all images with texts written in.</summary>
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ShowRooms))]
+        [NotifyPropertyChangedFor(nameof(ShowTexts))]
+        [NotifyPropertyChangedFor(nameof(ShowSprites))]
         [NotifyPropertyChangedFor(nameof(ListHeader))]
         [NotifyPropertyChangedFor(nameof(FilterHint))]
         private int _listKind;
 
-        public IReadOnlyList<string> ListKinds { get; } = new[] { Loc.T("Sprites"), Loc.T("Room backgrounds") };
+        public IReadOnlyList<string> ListKinds { get; } = new[] { Loc.T("Sprites"), Loc.T("Room backgrounds"), Loc.T("Texts in images") };
         public bool ShowRooms => ListKind == 1;
-        public string ListHeader => ShowRooms ? Loc.T("ROOM BACKGROUNDS") : Loc.T("SPRITES");
-        public string FilterHint => ShowRooms ? Loc.T("Room, 10-20 or min. size 640x400") : Loc.T("Number, 100-200, min. size 300x200 or a name like gMenu");
+        public bool ShowTexts => ListKind == 2;
+        public bool ShowSprites => ListKind == 0;
+        public string ListHeader => ListKind switch { 1 => Loc.T("ROOM BACKGROUNDS"), 2 => Loc.T("TEXTS IN IMAGES"), _ => Loc.T("SPRITES") };
+        public string FilterHint => ListKind switch
+        {
+            1 => Loc.T("Room, 10-20 or min. size 640x400"),
+            2 => Loc.T("Number or a word of the texts"),
+            _ => Loc.T("Number, 100-200, min. size 300x200 or a name like gMenu"),
+        };
+
+        /// <summary>Shows the sprite where the game shows it (on its GUI or in its room) instead of alone.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanEdit))]
+        private bool _showInGame;
+
+        [ObservableProperty]
+        private SpritePlace? _selectedPlace;
+
+        /// <summary>Where the sprite is in the game preview.</summary>
+        [ObservableProperty]
+        private PixelRect? _highlight;
+
+        public bool CanShowInGame => PreviewPlaces.Count > 0;
+
+        /// <summary>The tools work on the image alone, not on the game preview.</summary>
+        public bool CanEdit => HasSelection && !ShowInGame;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasLayerSelection))]
+        private TextLayer? _selectedLayer;
+
+        public bool HasLayerSelection => SelectedLayer != null;
+        public bool HasLayers => Layers.Count > 0;
+
+        /// <summary>The words the image had where the text goes, for the overview.</summary>
+        [ObservableProperty]
+        private string _originalText = "";
 
         [ObservableProperty]
         private bool _onlyLarge = true;
@@ -235,7 +299,7 @@ namespace AGSFontEditor.ViewModels
                     {
                         foreach (GameFont font in GameFonts.Load(gamePath).Where(x => x.Error == null))
                         {
-                            try { f.Add(new SpriteFontChoice(Loc.F("Font {0} ({1})", font.Number, font.FileName), EditableFont.Open(font))); }
+                            try { f.Add(new SpriteFontChoice(Loc.F("Font {0} ({1})", font.Number, font.FileName), EditableFont.Open(font), $"game:{font.Number}")); }
                             catch (Exception ex) when (ex is IOException or AgsFormatException or ArgumentException) { }
                         }
                     }
@@ -279,7 +343,10 @@ namespace AGSFontEditor.ViewModels
             _all.Clear();
             _allRooms = null;
             _rooms = null;
+            _places = null;
             _edited.Clear();
+            _base.Clear();
+            _layers.Clear();
             _undo.Clear();
             foreach (SpriteFontChoice f in Fonts)
                 f.Font.Dispose();
@@ -324,7 +391,10 @@ namespace AGSFontEditor.ViewModels
                     return;
                 _allRooms = backgrounds.Select(b => new SpriteItemViewModel(this, ImageId.Room(b.Room, b.Frame), b.Width, b.Height)).ToList();
                 foreach (SpriteItemViewModel item in _allRooms)
+                {
                     item.IsChanged = _edited.ContainsKey(item.Id);
+                    item.Texts = LayersOf(item.Id);
+                }
                 StatusText = Loc.F("{0} backgrounds in {1} rooms.", backgrounds.Count, rooms.Rooms.Count)
                     + (notes.Count > 0 ? " " + Loc.F("{0} rooms could not be read: {1}", notes.Count, notes[0]) : "")
                     + " " + Loc.T("Room backgrounds keep their size; walkable areas and hotspots stay as they are.");
@@ -338,7 +408,10 @@ namespace AGSFontEditor.ViewModels
         partial void OnOnlyChangedChanged(bool value) => ApplyFilter();
         partial void OnOnlyUsedChanged(bool value) => ApplyFilter();
 
-        /// <summary>Filter: a number or range ("120", "100-200"), a minimum size ("300x200") or a word of the uses ("gMenu", "room22").</summary>
+        /// <summary>
+        /// Filter: a number or range ("120", "100-200"), a minimum size ("300x200") or a word of the uses ("gMenu",
+        /// "room22"); in the text list a word of the texts.
+        /// </summary>
         private void ApplyFilter()
         {
             SpriteItemViewModel? selected = SelectedItem;
@@ -352,23 +425,35 @@ namespace AGSFontEditor.ViewModels
                 match = i => i.Number >= from && i.Number <= to;
             else if (int.TryParse(f, out int n))
                 match = i => i.Number.ToString().StartsWith(n.ToString(), StringComparison.Ordinal);
-            else if (f.Length > 0 && !ShowRooms)
+            else if (f.Length > 0 && ShowTexts)
+                match = i => i.Texts.Any(t => t.Text.Contains(f, StringComparison.OrdinalIgnoreCase) || t.Original.Contains(f, StringComparison.OrdinalIgnoreCase));
+            else if (f.Length > 0 && ShowSprites)
                 match = i => i.Uses.Any(u => u.Contains(f, StringComparison.OrdinalIgnoreCase));
 
             Items.Clear();
-            List<SpriteItemViewModel> source = ShowRooms ? _allRooms ?? new List<SpriteItemViewModel>() : _all;
+            List<SpriteItemViewModel> source = ListKind switch
+            {
+                1 => _allRooms ?? new List<SpriteItemViewModel>(),
+                2 => _all.Concat(_allRooms ?? new List<SpriteItemViewModel>()).Where(i => i.HasTexts).ToList(),
+                _ => _all,
+            };
             foreach (SpriteItemViewModel item in source)
             {
-                if (!ShowRooms && OnlyLarge && item.Width * item.Height < 32 * 32 && !item.IsChanged)
+                if (ShowSprites && OnlyLarge && item.Width * item.Height < 32 * 32 && !item.IsChanged)
                     continue;
                 if (OnlyChanged && !item.IsChanged)
                     continue;
-                if (!ShowRooms && OnlyUsed && !item.HasUses)
+                if (ShowSprites && OnlyUsed && !item.HasUses)
                     continue;
                 if (match(item))
                     Items.Add(item);
             }
-            CountText = ShowRooms ? Loc.F("{0} of {1} backgrounds", Items.Count, source.Count) : Loc.F("{0} of {1} sprites", Items.Count, _all.Count);
+            CountText = ListKind switch
+            {
+                1 => Loc.F("{0} of {1} backgrounds", Items.Count, source.Count),
+                2 => Loc.F("Images: {0}, texts: {1}", Items.Count, Items.Sum(i => i.Texts.Count)),
+                _ => Loc.F("{0} of {1} sprites", Items.Count, _all.Count),
+            };
             if (selected != null && Items.Contains(selected))
                 SelectedItem = selected;
         }
@@ -379,14 +464,17 @@ namespace AGSFontEditor.ViewModels
             GameSprites? sprites = _sprites;
             try
             {
-                Dictionary<int, List<string>> uses = await Task.Run(() => SpriteUses.Find(gamePath));
+                SpritePlaces places = await Task.Run(() => SpriteUses.FindPlaces(gamePath));
                 if (_sprites != sprites)
                     return; // another game was loaded meanwhile
+                _places = places;
+                Dictionary<int, List<string>> uses = places.Uses;
                 foreach (SpriteItemViewModel item in _all)
                     if (uses.TryGetValue(item.Number, out List<string>? list))
                         item.Uses = list;
                 if (OnlyUsed || FilterText.Length > 0)
                     ApplyFilter();
+                FillPreviewPlaces();
                 StatusText = Loc.F("{0} sprites in {1}; {2} of them are shown on GUIs or as room objects.", _all.Count, Path.GetFileName(gamePath), uses.Count);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AgsFormatException)
@@ -418,16 +506,36 @@ namespace AGSFontEditor.ViewModels
         partial void OnSelectedItemChanged(SpriteItemViewModel? value)
         {
             Selection = null;
+            FillPreviewPlaces();
+            ShowLayers();
             ShowImage();
         }
 
         partial void OnShowOriginalChanged(bool value) => ShowImage();
+
+        partial void OnShowInGameChanged(bool value)
+        {
+            if (value)
+                Selection = null;
+            ShowImage();
+        }
+
+        partial void OnSelectedPlaceChanged(SpritePlace? value)
+        {
+            if (ShowInGame)
+                ShowImage();
+        }
 
         /// <summary>The edited image of a sprite or background, or the game's one.</summary>
         private SpriteImage Current(ImageId id) =>
             _edited.TryGetValue(id, out SpriteImage? image) ? image : Original(id);
 
         private SpriteImage Original(ImageId id) => id.IsRoom ? _rooms!.Read(id.Number, id.Frame) : _sprites!.Read(id.Number);
+
+        /// <summary>The image under the texts.</summary>
+        private SpriteImage BaseOf(ImageId id) => _base.TryGetValue(id, out SpriteImage? image) ? image : Original(id);
+
+        private TextLayer[] LayersOf(ImageId id) => _layers.TryGetValue(id, out TextLayer[]? layers) ? layers : Array.Empty<TextLayer>();
 
         private bool IsUnchanged(ImageId id, SpriteImage image)
         {
@@ -441,8 +549,13 @@ namespace AGSFontEditor.ViewModels
         private SpriteItemViewModel? ItemOf(ImageId id) =>
             (id.IsRoom ? _allRooms ?? new List<SpriteItemViewModel>() : _all).FirstOrDefault(i => i.Id == id);
 
+        /// <summary>The pixels of <see cref="Image"/>, for tests.</summary>
+        internal SpriteImage? Shown { get; private set; }
+
         private void ShowImage()
         {
+            Highlight = null;
+            Shown = null;
             if (SelectedItem is not { } item || _sprites == null)
             {
                 Image = null;
@@ -450,7 +563,16 @@ namespace AGSFontEditor.ViewModels
             }
             try
             {
-                Image = ToBitmap(ShowOriginal ? Original(item.Id) : Current(item.Id));
+                if (ShowInGame && SelectedPlace is { } place && RenderPreview(item, place, out PixelArea? where) is { } scene)
+                {
+                    Image = ToBitmap(Shown = scene);
+                    if (where is { } w)
+                        Highlight = new PixelRect(w.X, w.Y, w.Width, w.Height);
+                }
+                else
+                {
+                    Image = ToBitmap(Shown = ShowOriginal ? Original(item.Id) : Current(item.Id));
+                }
             }
             catch (Exception ex) when (ex is IOException or AgsFormatException)
             {
@@ -458,6 +580,54 @@ namespace AGSFontEditor.ViewModels
                 StatusText = Loc.F("{0} cannot be shown: {1}", item.Id.Label, ex.Message);
             }
             OnPropertyChanged(nameof(SelectedInfo));
+        }
+
+        // ── Game preview ──
+
+        private void FillPreviewPlaces()
+        {
+            PreviewPlaces.Clear();
+            if (SelectedItem is { IsRoom: false } item && _places != null && _places.Places.TryGetValue(item.Number, out List<SpritePlace>? places))
+                foreach (SpritePlace p in places)
+                    PreviewPlaces.Add(p);
+            SelectedPlace = PreviewPlaces.FirstOrDefault();
+            OnPropertyChanged(nameof(CanShowInGame));
+            if (PreviewPlaces.Count == 0)
+                ShowInGame = false;
+        }
+
+        /// <summary>
+        /// Draws the GUI or room the sprite is shown on, with the edited images of all sprites on it (the selected
+        /// one as the original with "Show original").
+        /// </summary>
+        private SpriteImage? RenderPreview(SpriteItemViewModel item, SpritePlace place, out PixelArea? where)
+        {
+            where = null;
+            if (_places is not { } places)
+                return null;
+            SpriteImage? Sprite(int n)
+            {
+                try
+                {
+                    if (n == item.Number && ShowOriginal)
+                        return Original(ImageId.Sprite(n));
+                    return _sprites!.File[n] == null ? null : Current(ImageId.Sprite(n));
+                }
+                catch (Exception ex) when (ex is IOException or AgsFormatException)
+                {
+                    return null;
+                }
+            }
+            if (place.Gui >= 0 && place.Gui < places.Game.Guis.Count)
+                return GamePreview.RenderGui(places.Game, place.Gui, Sprite, place.Button, item.Number, out where);
+            if (place.Room >= 0 && _rooms != null && places.RoomObjects.TryGetValue(place.Room, out var objects))
+            {
+                var withThis = objects.ToList();
+                if (place.RoomObject >= 0 && place.RoomObject < withThis.Count)
+                    withThis[place.RoomObject] = (item.Number, withThis[place.RoomObject].Place);
+                return GamePreview.RenderRoom(Current(ImageId.Room(place.Room, 0)), withThis, Sprite, place.RoomObject, out where);
+            }
+            return null;
         }
 
         private static WriteableBitmap ToBitmap(SpriteImage image)
@@ -476,42 +646,75 @@ namespace AGSFontEditor.ViewModels
 
         // ── Editing ──
 
-        /// <summary>Gives a copy of the current image to change; null (with a status text) if nothing is selected.</summary>
-        private SpriteImage? BeginEdit()
+        private void PushUndo(ImageId id)
         {
-            if (SelectedItem is not { } item || _sprites == null)
-                return null;
-            SpriteImage current = Current(item.Id);
-            if (!_undo.TryGetValue(item.Id, out var stack))
-                _undo[item.Id] = stack = new Stack<SpriteImage>();
-            stack.Push(current);
+            if (!_undo.TryGetValue(id, out var stack))
+                _undo[id] = stack = new Stack<EditState>();
+            stack.Push(new EditState(_base.GetValueOrDefault(id), LayersOf(id)));
             if (stack.Count > MaxUndo)
             {
                 var keep = stack.Take(MaxUndo).Reverse().ToList();
                 stack.Clear();
-                foreach (SpriteImage s in keep)
+                foreach (EditState s in keep)
                     stack.Push(s);
             }
+        }
+
+        /// <summary>Gives a copy of the pixels under the texts to change; null if nothing is selected.</summary>
+        private SpriteImage? BeginEdit()
+        {
+            if (SelectedItem is not { } item || _sprites == null)
+                return null;
+            SpriteImage current = BaseOf(item.Id);
+            PushUndo(item.Id);
             return new SpriteImage(current.Width, current.Height, (uint[])current.Pixels.Clone());
         }
 
-        private void CommitEdit(ImageId id, SpriteImage image)
+        /// <summary>Takes changed pixels under the texts.</summary>
+        private void CommitEdit(ImageId id, SpriteImage image) => SetState(id, image, LayersOf(id));
+
+        /// <summary>Sets the pixels (null: the game's) and texts of an image and draws it again.</summary>
+        private void SetState(ImageId id, SpriteImage? baseImage, TextLayer[] layers, bool show = true)
         {
-            if (IsUnchanged(id, image))
+            if (baseImage != null && IsUnchanged(id, baseImage))
+                baseImage = null;
+            if (baseImage != null)
+                _base[id] = baseImage;
+            else
+                _base.Remove(id);
+            if (layers.Length > 0)
+                _layers[id] = layers;
+            else
+                _layers.Remove(id);
+
+            var missingFonts = new List<string>();
+            SpriteImage under = baseImage ?? Original(id);
+            SpriteImage composed = layers.Length > 0 ? Compose(under, layers, null, missingFonts) : under;
+            if (IsUnchanged(id, composed))
                 _edited.Remove(id);
             else
-                _edited[id] = image;
-            SpriteItemViewModel? item = ItemOf(id);
-            if (item != null)
+                _edited[id] = composed;
+
+            if (ItemOf(id) is { } item)
             {
                 item.IsChanged = _edited.ContainsKey(id);
-                item.Refresh(_edited.TryGetValue(id, out var shown) ? shown : Original(id));
+                item.Texts = layers;
+                item.Refresh(composed);
             }
-            ShowOriginal = false;
-            ShowImage();
             PatchIsCurrent = false;
             OnPropertyChanged(nameof(HasChanges));
+            if (missingFonts.Count > 0)
+                StatusText = Loc.F("{0}: the font of some texts is not loaded ({1}); they are kept but not drawn.", id.Label, string.Join(", ", missingFonts));
+            if (show && SelectedItem?.Id == id)
+            {
+                ShowOriginal = false;
+                ShowLayers();
+                ShowImage();
+            }
         }
+
+        private SpriteImage Compose(SpriteImage under, IReadOnlyList<TextLayer> layers, List<string>? missingGlyphs, List<string>? missingFonts) =>
+            TextLayers.Compose(under, layers, key => Fonts.FirstOrDefault(f => f.Key == key)?.Font, _encoding, missingGlyphs, missingFonts);
 
         /// <summary>Fills the selection with the current color (e.g. to remove text before writing new text).</summary>
         [RelayCommand]
@@ -531,31 +734,131 @@ namespace AGSFontEditor.ViewModels
             StatusText = Loc.F("Filled {0} × {1} pixels.", sel.Width, sel.Height);
         }
 
-        /// <summary>Writes the text with the selected font into the selection (or at the top left corner).</summary>
+        /// <summary>
+        /// Removes what is in the selection (usually the old words) by filling it from the pixels around it, so
+        /// plain backgrounds and gradients carry on.
+        /// </summary>
         [RelayCommand]
-        public void DrawText()
+        public void FillFromSurroundings()
+        {
+            if (Selection is not { } sel || sel.Width <= 0)
+            {
+                StatusText = Loc.T("Select an area first.");
+                return;
+            }
+            if (SelectedItem is not { } item || _sprites == null)
+                return;
+            SpriteImage under = BaseOf(item.Id);
+            var image = new SpriteImage(under.Width, under.Height, (uint[])under.Pixels.Clone());
+            if (!SpriteInpaint.Fill(image, new PixelArea(sel.X, sel.Y, sel.Width, sel.Height)))
+            {
+                StatusText = Loc.T("The selection has no pixels around it to fill from; select less than the whole image.");
+                return;
+            }
+            PushUndo(item.Id);
+            CommitEdit(item.Id, image);
+            StatusText = Loc.F("Filled {0} × {1} pixels from the surroundings. For patterned backgrounds, select a narrow area around the words.", sel.Width, sel.Height);
+        }
+
+        /// <summary>A text layer from the fields: in the selection (or the whole image), with the font, color and alignment.</summary>
+        private TextLayer? LayerFromFields(SpriteImage image)
         {
             if (SelectedFont is not { } font || string.IsNullOrEmpty(TextToDraw))
             {
                 StatusText = SelectedFont == null ? Loc.T("The game has no font to write with.") : Loc.T("Enter a text first.");
-                return;
+                return null;
             }
             if (ParseColor(ColorText) is not uint color || (UseOutline && ParseColor(OutlineText) is null))
             {
                 StatusText = Loc.T("The color is not valid (use #RRGGBB or #AARRGGBB).");
+                return null;
+            }
+            PixelRect area = Selection is { Width: > 0 } s ? s : new PixelRect(0, 0, image.Width, image.Height);
+            return new TextLayer(new PixelArea(area.X, area.Y, area.Width, area.Height), TextToDraw, OriginalText ?? "", font.Key,
+                color, UseOutline ? ParseColor(OutlineText) : null, (TextAlign)AlignIndex);
+        }
+
+        private string WrittenStatus(ImageId id, string done)
+        {
+            var missing = new List<string>();
+            Compose(BaseOf(id), LayersOf(id), missing, null);
+            return missing.Count == 0 ? done : done + " " + Loc.T("The font has no glyph for: ") + string.Join(" ", missing);
+        }
+
+        /// <summary>Writes the text with the selected font into the selection (or the whole image) as a new text that stays editable.</summary>
+        [RelayCommand]
+        public void DrawText()
+        {
+            if (SelectedItem is not { } item || _sprites == null || LayerFromFields(BaseOf(item.Id)) is not { } layer)
+                return;
+            PushUndo(item.Id);
+            SetState(item.Id, _base.GetValueOrDefault(item.Id), LayersOf(item.Id).Append(layer).ToArray());
+            SelectedLayer = Layers.LastOrDefault();
+            StatusText = WrittenStatus(item.Id, Loc.T("Text written; select it in the list to change it."));
+        }
+
+        /// <summary>Changes the selected text to what the fields and the selection say now.</summary>
+        [RelayCommand]
+        public void UpdateLayer()
+        {
+            if (SelectedItem is not { } item || SelectedLayer is not { } old)
+            {
+                StatusText = Loc.T("Select a text in the list first.");
                 return;
             }
-            if (BeginEdit() is not { } image)
+            TextLayer[] layers = LayersOf(item.Id);
+            int index = Array.IndexOf(layers, old);
+            if (index < 0 || LayerFromFields(BaseOf(item.Id)) is not { } layer)
                 return;
-            PixelRect area = Selection is { Width: > 0 } s ? s : new PixelRect(0, 0, image.Width, image.Height);
-            var (_, textHeight) = SpriteText.Measure(font.Font, TextToDraw, _encoding);
-            int y = area.Y + Math.Max(0, (area.Height - textHeight) / 2);
-            List<string> missing = SpriteText.Draw(image, font.Font, TextToDraw, area.X, y, area.Width, (TextAlign)AlignIndex,
-                color, UseOutline ? ParseColor(OutlineText) : null, _encoding);
-            CommitEdit(SelectedItem!.Id, image);
-            StatusText = missing.Count == 0
-                ? Loc.T("Text written.")
-                : Loc.T("Text written. The font has no glyph for: ") + string.Join(" ", missing);
+            PushUndo(item.Id);
+            layers = (TextLayer[])layers.Clone();
+            layers[index] = layer;
+            SetState(item.Id, _base.GetValueOrDefault(item.Id), layers);
+            SelectedLayer = Layers.ElementAtOrDefault(index);
+            StatusText = WrittenStatus(item.Id, Loc.T("Text changed."));
+        }
+
+        /// <summary>Removes the selected text; the pixels under it come back.</summary>
+        [RelayCommand]
+        public void DeleteLayer()
+        {
+            if (SelectedItem is not { } item || SelectedLayer is not { } old)
+            {
+                StatusText = Loc.T("Select a text in the list first.");
+                return;
+            }
+            PushUndo(item.Id);
+            SetState(item.Id, _base.GetValueOrDefault(item.Id), LayersOf(item.Id).Where(l => l != old).ToArray());
+            StatusText = Loc.T("Text removed.");
+        }
+
+        private void ShowLayers()
+        {
+            TextLayer? selected = SelectedLayer;
+            Layers.Clear();
+            if (SelectedItem is { } item)
+                foreach (TextLayer layer in LayersOf(item.Id))
+                    Layers.Add(layer);
+            SelectedLayer = selected != null && Layers.Contains(selected) ? selected : null;
+            OnPropertyChanged(nameof(HasLayers));
+        }
+
+        /// <summary>Selecting a text puts its settings into the fields and selects its area, to change it.</summary>
+        partial void OnSelectedLayerChanged(TextLayer? value)
+        {
+            if (value == null)
+                return;
+            TextToDraw = value.Text;
+            OriginalText = value.Original;
+            if (Fonts.FirstOrDefault(f => f.Key == value.FontKey) is { } font)
+                SelectedFont = font;
+            ColorText = value.Color >> 24 == 255 ? $"#{value.Color & 0xFFFFFF:X6}" : $"#{value.Color:X8}";
+            UseOutline = value.Outline != null;
+            if (value.Outline is uint o)
+                OutlineText = o >> 24 == 255 ? $"#{o & 0xFFFFFF:X6}" : $"#{o:X8}";
+            AlignIndex = (int)value.Align;
+            if (!ShowInGame)
+                Selection = new PixelRect(value.Area.X, value.Area.Y, value.Area.Width, value.Area.Height);
         }
 
         /// <summary>Adds font files (e.g. fonts with the characters of the translation) to write with.</summary>
@@ -567,9 +870,7 @@ namespace AGSFontEditor.ViewModels
             {
                 try
                 {
-                    GameFont font = GameFont.FromFile(path);
-                    last = new SpriteFontChoice(Loc.F("{0} (file)", Path.GetFileName(path)), EditableFont.Open(font));
-                    Fonts.Add(last);
+                    last = AddFontFile(path);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AgsFormatException or ArgumentException)
                 {
@@ -580,6 +881,17 @@ namespace AGSFontEditor.ViewModels
                 SelectedFont = last;
             if (errors.Count > 0)
                 StatusText = Loc.T("Could not open: ") + string.Join("; ", errors);
+        }
+
+        private SpriteFontChoice AddFontFile(string path)
+        {
+            string key = "file:" + Path.GetFullPath(path);
+            if (Fonts.FirstOrDefault(f => f.Key == key) is { } known)
+                return known;
+            GameFont font = GameFont.FromFile(path);
+            var choice = new SpriteFontChoice(Loc.F("{0} (file)", Path.GetFileName(path)), EditableFont.Open(font), key);
+            Fonts.Add(choice);
+            return choice;
         }
 
         /// <summary>Called by the view with the pixel picked by Ctrl+click.</summary>
@@ -603,17 +915,19 @@ namespace AGSFontEditor.ViewModels
                 StatusText = Loc.T("Nothing to undo.");
                 return;
             }
-            CommitEdit(item.Id, stack.Pop());
+            EditState state = stack.Pop();
+            SetState(item.Id, state.Base, state.Layers);
             StatusText = Loc.T("Undone.");
         }
 
-        /// <summary>Drops all changes of the selected sprite (can be undone).</summary>
+        /// <summary>Drops all changes and texts of the selected image (can be undone).</summary>
         [RelayCommand]
         public void Revert()
         {
-            if (SelectedItem is not { } item || !_edited.ContainsKey(item.Id) || BeginEdit() == null)
+            if (SelectedItem is not { } item || _sprites == null || (!_edited.ContainsKey(item.Id) && !_layers.ContainsKey(item.Id) && !_base.ContainsKey(item.Id)))
                 return;
-            CommitEdit(item.Id, Original(item.Id));
+            PushUndo(item.Id);
+            SetState(item.Id, null, Array.Empty<TextLayer>());
             StatusText = Loc.F("{0} is the game's original again.", item.Id.Label);
         }
 
@@ -627,7 +941,7 @@ namespace AGSFontEditor.ViewModels
 
         // ── Files ──
 
-        /// <summary>Replaces the selected sprite or background with a PNG file.</summary>
+        /// <summary>Replaces the selected sprite or background with a PNG file (its texts are dropped).</summary>
         public void ImportPng(string path)
         {
             if (SelectedItem is { IsRoom: true } room)
@@ -641,9 +955,8 @@ namespace AGSFontEditor.ViewModels
                             Path.GetFileName(path), image.Width, image.Height, room.Width, room.Height);
                         return;
                     }
-                    if (BeginEdit() == null)
-                        return;
-                    CommitEdit(room.Id, image);
+                    PushUndo(room.Id);
+                    SetState(room.Id, image, Array.Empty<TextLayer>());
                     StatusText = Loc.F("{0} replaced with {1}.", room.Id.Label, Path.GetFileName(path));
                 }
                 catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or AgsFormatException)
@@ -657,9 +970,8 @@ namespace AGSFontEditor.ViewModels
             try
             {
                 SpriteImage image = Png.Read(path);
-                if (BeginEdit() == null)
-                    return;
-                CommitEdit(item.Id, image);
+                PushUndo(item.Id);
+                SetState(item.Id, image, Array.Empty<TextLayer>());
                 StatusText = image.Width != e.Width || image.Height != e.Height
                     ? Loc.F("Sprite {0} replaced. Note: the size changes from {1} × {2} to {3} × {4}; the game may place or cut it differently.", item.Number, e.Width, e.Height, image.Width, image.Height)
                     : Loc.F("Sprite {0} replaced with {1}.", item.Number, Path.GetFileName(path));
@@ -672,7 +984,8 @@ namespace AGSFontEditor.ViewModels
 
         /// <summary>
         /// Takes all PNG files named after sprites (sprite00042.png) or room backgrounds (room005-bg1.png) that differ
-        /// from the game's; also from the "sprites" and "rooms" subfolders a patch was written with.
+        /// from the game's; also from the "sprites" and "rooms" subfolders a patch was written with. The editable
+        /// texts of a patch (texts/texts.json) come back as texts on their images.
         /// </summary>
         public async Task ImportFolderAsync(string folder)
         {
@@ -685,7 +998,7 @@ namespace AGSFontEditor.ViewModels
                 var notes = new List<string>();
                 GameSprites sprites = _sprites;
                 GameRooms rooms = _rooms;
-                var (changed, changedRooms) = await Task.Run(() =>
+                var (changed, changedRooms, texts, textBases) = await Task.Run(() =>
                 {
                     var found = new Dictionary<ImageId, SpriteImage>();
                     var foundRooms = new Dictionary<ImageId, SpriteImage>();
@@ -697,26 +1010,40 @@ namespace AGSFontEditor.ViewModels
                             foreach (var (frame, image) in frames)
                                 foundRooms[ImageId.Room(room, frame)] = image;
                     }
-                    return (found, foundRooms);
+                    List<TextLayers.Entry> entries = TextLayers.Load(folder, out var bases, notes);
+                    return (found, foundRooms, entries, bases);
                 });
-                if (changedRooms.Count > 0 && _allRooms == null)
+                if ((changedRooms.Count > 0 || texts.Any(t => t.IsRoom)) && _allRooms == null)
                     await LoadRoomsAsync();
                 foreach (var (id, image) in changed.Concat(changedRooms))
                 {
                     _undo.Remove(id);
-                    _edited[id] = image;
-                    if (ItemOf(id) is { } item)
-                    {
-                        item.IsChanged = true;
-                        item.Refresh(image);
-                    }
+                    SetState(id, image, Array.Empty<TextLayer>(), show: false);
                 }
-                if (changed.Count + changedRooms.Count > 0)
+                // Images with texts: the pixels under the texts and the texts, instead of the finished image
+                var missingFonts = new List<string>();
+                int textCount = 0;
+                foreach (TextLayers.Entry entry in texts)
+                {
+                    ImageId id = entry.IsRoom ? ImageId.Room(entry.Number, entry.Frame) : ImageId.Sprite(entry.Number);
+                    if (entry.IsRoom ? !_rooms.Rooms.Contains(entry.Number) || entry.Frame >= _rooms.Room(entry.Number).Backgrounds.Count : _sprites.File[entry.Number] == null)
+                        continue;
+                    foreach (string key in entry.Layers.Select(l => l.FontKey).Distinct())
+                        if (Fonts.All(f => f.Key != key) && !TryLoadFont(key))
+                            missingFonts.Add(key);
+                    _undo.Remove(id);
+                    SetState(id, textBases.GetValueOrDefault(entry), entry.Layers.ToArray(), show: false);
+                    textCount += entry.Layers.Count;
+                }
+                if (changed.Count + changedRooms.Count + texts.Count > 0)
                     PatchIsCurrent = false;
                 OnPropertyChanged(nameof(HasChanges));
                 ApplyFilter();
+                ShowLayers();
                 ShowImage();
                 StatusText = Loc.F("{0} changed sprites and {1} changed room backgrounds taken from the folder.", changed.Count, changedRooms.Count)
+                    + (textCount > 0 ? " " + Loc.F("{0} editable texts.", textCount) : "")
+                    + (missingFonts.Count > 0 ? " " + Loc.F("Fonts not found, their texts are not drawn: {0}.", string.Join(", ", missingFonts)) : "")
                     + (notes.Count > 0 ? " " + string.Join(" ", notes.Take(3)) + (notes.Count > 3 ? " ..." : "") : "");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -726,6 +1053,22 @@ namespace AGSFontEditor.ViewModels
             finally
             {
                 IsBusy = false;
+            }
+        }
+
+        /// <summary>Opens the font a text layer names, if it is a font file that still exists.</summary>
+        private bool TryLoadFont(string key)
+        {
+            if (!key.StartsWith("file:", StringComparison.Ordinal) || !File.Exists(key[5..]))
+                return false;
+            try
+            {
+                AddFontFile(key[5..]);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AgsFormatException or ArgumentException)
+            {
+                return false;
             }
         }
 
@@ -772,7 +1115,8 @@ namespace AGSFontEditor.ViewModels
         /// <summary>
         /// Writes the patch into <paramref name="folder"/>: acsprset.spr and sprindex.dat with all changed sprites,
         /// roomN.crm files with the changed backgrounds, and the changed images as PNG in the "sprites" and "rooms"
-        /// subfolders, so the work can be opened again.
+        /// subfolders, so the work can be opened again. Texts written in stay editable: texts/texts.json has them,
+        /// with the images under them.
         /// </summary>
         public async Task BuildPatchAsync(string folder)
         {
@@ -788,6 +1132,9 @@ namespace AGSFontEditor.ViewModels
             var progress = new Progress<double>(p => StatusText = Loc.F("Writing the sprite file... {0:0}%", p * 100));
             GameSprites gameSprites = _sprites;
             GameRooms gameRooms = _rooms;
+            var textEntries = _layers.Select(l => new TextLayers.Entry(l.Key.Number, l.Key.Frame, l.Value)).ToList();
+            var textBases = textEntries.ToDictionary(e => e, e => BaseOf(e.IsRoom ? ImageId.Room(e.Number, e.Frame) : ImageId.Sprite(e.Number)));
+            bool hadTexts = File.Exists(Path.Combine(folder, TextLayers.FolderName, TextLayers.FileName));
             try
             {
                 List<string> roomFiles = await Task.Run(() =>
@@ -810,6 +1157,9 @@ namespace AGSFontEditor.ViewModels
                             foreach (var (frame, image) in frames)
                                 Png.Write(Path.Combine(pngFolder, GameRooms.PngName(room, frame)), image);
                     }
+                    // An older texts.json would bring back texts that were removed since
+                    if (textEntries.Count > 0 || hadTexts)
+                        TextLayers.Save(folder, textEntries, e => textBases[e]);
                     return written;
                 });
                 PatchIsCurrent = true;

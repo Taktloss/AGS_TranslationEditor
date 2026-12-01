@@ -22,17 +22,22 @@ namespace AGSFontEditor.Controls
         public static readonly StyledProperty<PixelRect?> SelectionProperty =
             AvaloniaProperty.Register<SpriteCanvas, PixelRect?>(nameof(Selection), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
 
+        /// <summary>A rectangle to point out (where the sprite is in a game preview); not editable.</summary>
+        public static readonly StyledProperty<PixelRect?> HighlightProperty =
+            AvaloniaProperty.Register<SpriteCanvas, PixelRect?>(nameof(Highlight));
+
         private static readonly IBrush Light = new SolidColorBrush(Color.Parse("#5A5A5A"));
         private static readonly IBrush Dark = new SolidColorBrush(Color.Parse("#444444"));
         private static readonly IPen SelectionPen = new Pen(Brushes.White, 1, new DashStyle(new double[] { 4, 4 }, 0));
         private static readonly IPen SelectionShadow = new Pen(Brushes.Black, 1);
+        private static readonly IPen HighlightPen = new Pen(new SolidColorBrush(Color.Parse("#FFB000")), 2);
         private static readonly IPen BorderPen = new Pen(new SolidColorBrush(Color.Parse("#007ACC")), 1);
 
         private PixelPoint? _dragStart;
 
         static SpriteCanvas()
         {
-            AffectsRender<SpriteCanvas>(SourceProperty, ZoomProperty, SelectionProperty);
+            AffectsRender<SpriteCanvas>(SourceProperty, ZoomProperty, SelectionProperty, HighlightProperty);
             AffectsMeasure<SpriteCanvas>(SourceProperty, ZoomProperty);
         }
 
@@ -53,6 +58,12 @@ namespace AGSFontEditor.Controls
         {
             get => GetValue(SelectionProperty);
             set => SetValue(SelectionProperty, value);
+        }
+
+        public PixelRect? Highlight
+        {
+            get => GetValue(HighlightProperty);
+            set => SetValue(HighlightProperty, value);
         }
 
         /// <summary>Raised by Ctrl+click with the pixel position.</summary>
@@ -76,6 +87,11 @@ namespace AGSFontEditor.Controls
             using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
                 context.DrawImage(source, new Rect(0, 0, source.PixelSize.Width, source.PixelSize.Height), new Rect(0, 0, w, h));
             context.DrawRectangle(BorderPen, new Rect(-0.5, -0.5, w + 1, h + 1));
+            if (Highlight is { } hl && hl.Width > 0 && hl.Height > 0)
+            {
+                context.DrawRectangle(SelectionShadow, new Rect(hl.X * Scale - 2.5, hl.Y * Scale - 2.5, hl.Width * Scale + 5, hl.Height * Scale + 5));
+                context.DrawRectangle(HighlightPen, new Rect(hl.X * Scale - 1, hl.Y * Scale - 1, hl.Width * Scale + 2, hl.Height * Scale + 2));
+            }
             if (Selection is { } sel && sel.Width > 0 && sel.Height > 0)
             {
                 var r = new Rect(sel.X * Scale + 0.5, sel.Y * Scale + 0.5, sel.Width * Scale - 1, sel.Height * Scale - 1);

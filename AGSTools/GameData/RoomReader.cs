@@ -16,6 +16,9 @@ namespace AGSTools
 
         /// <summary>Sprite each room object starts with (scripts may change it later), in object order.</summary>
         public List<int> ObjectSprites { get; } = new();
+
+        /// <summary>Where each room object starts (X left, Y bottom, in room coordinates) and whether it is shown, in object order.</summary>
+        public List<RoomObjectPlace> ObjectPlaces { get; } = new();
         public List<string> Messages { get; } = new();
         internal CompiledScript? Script { get; set; }
 
@@ -36,6 +39,9 @@ namespace AGSTools
     /// Reads compiled room files. Port of the block reader in Common/game/room_file.cpp,
     /// supporting room formats from AGS 2.5 (kRoomVersion_250a) on.
     /// </summary>
+    /// <summary>Start position of a room object: X is its left edge, Y its bottom edge (like Object.X/Y in scripts).</summary>
+    public readonly record struct RoomObjectPlace(int X, int Y, bool Visible);
+
     /// <summary>A block of a room file: its id, where its length is stored and where its data is.</summary>
     internal sealed record RoomBlock(int Id, long LengthPosition, int LengthSize, long Start, long Length);
 
@@ -152,7 +158,9 @@ namespace AGSTools
             for (int i = 0; i < objects; i++)
             {
                 room.ObjectSprites.Add(r.ReadUInt16());
-                r.Skip(8); // x, y, room, on
+                short x = r.ReadInt16(), y = r.ReadInt16();
+                r.ReadInt16(); // room
+                room.ObjectPlaces.Add(new RoomObjectPlace(x, y, r.ReadInt16() != 0));
             }
 
             if (version >= V253)

@@ -30,18 +30,23 @@ namespace AGSTools
         private readonly AgsReader _r;
         private readonly int _version;
         private readonly List<GuiImage> _images;
+        private readonly List<GuiLayout> _guis;
+        private readonly List<GuiButtonLayout> _buttons;
 
-        public GuiReader(AgsReader reader, int version, List<GuiImage>? images = null)
+        public GuiReader(AgsReader reader, int version, List<GuiImage>? images = null,
+            List<GuiLayout>? guis = null, List<GuiButtonLayout>? buttons = null)
         {
             _r = reader;
             _version = version;
             _images = images ?? new List<GuiImage>();
+            _guis = guis ?? new List<GuiLayout>();
+            _buttons = buttons ?? new List<GuiButtonLayout>();
         }
 
-        private void AddImage(int sprite, string owner, GuiImageRole role)
+        private void AddImage(int sprite, string owner, GuiImageRole role, int button = -1)
         {
             if (sprite > 0)
-                _images.Add(new GuiImage(sprite, owner, role));
+                _images.Add(new GuiImage(sprite, owner, role, button));
         }
 
         private bool Legacy => _version < V350;
@@ -62,12 +67,14 @@ namespace AGSTools
                 name = _r.ReadPrefixedString();
                 _r.ReadPrefixedString();
             }
-            _r.Skip(4 * 4); // x, y, width, height
+            int x = _r.ReadInt32(), y = _r.ReadInt32(), width = _r.ReadInt32(), height = _r.ReadInt32();
             if (Legacy)
                 _r.ReadInt32(); // focused control
             int controlCount = _r.ReadCount("GUI control", 100_000);
-            _r.Skip(3 * 4); // popup style, popup y, background color
-            AddImage(_r.ReadInt32(), name, GuiImageRole.Background);
+            _r.Skip(2 * 4); // popup style, popup y
+            int backgroundColor = _r.ReadInt32();
+            int backgroundSprite = _r.ReadInt32();
+            AddImage(backgroundSprite, name, GuiImageRole.Background);
             _r.ReadInt32(); // foreground color
             if (Legacy)
                 _r.Skip(5 * 4); // runtime mouse state
@@ -79,7 +86,13 @@ namespace AGSTools
             }
             if (_version < V340)
                 _r.Skip(LegacyMaxObjsOnGui * 4); // unused pointers
-            _r.Skip(controlCount * 4L);
+            var controls = new List<(GuiControlType, int)>(controlCount);
+            for (int i = 0; i < controlCount; i++)
+            {
+                int reference = _r.ReadInt32(); // type << 16 | index
+                controls.Add(((GuiControlType)(reference >> 16), reference & 0xFFFF));
+            }
+            _guis.Add(new GuiLayout(name, x, y, width, height, backgroundColor, backgroundSprite, controls));
             if (_version < V340 && controlCount < LegacyMaxObjsOnGui)
                 _r.Skip((LegacyMaxObjsOnGui - controlCount) * 4L);
         }
@@ -138,9 +151,12 @@ namespace AGSTools
         private void ReadButton(List<GuiText> texts)
         {
             var control = ReadControlBase();
-            AddImage(_r.ReadInt32(), control.Name, GuiImageRole.Button);
-            AddImage(_r.ReadInt32(), control.Name, GuiImageRole.ButtonMouseOver);
-            AddImage(_r.ReadInt32(), control.Name, GuiImageRole.ButtonPushed);
+            int image = _r.ReadInt32();
+            int index = _buttons.Count;
+            _buttons.Add(new GuiButtonLayout(control.Name, control.X, control.Y, control.Width, control.Height, image));
+            AddImage(image, control.Name, GuiImageRole.Button, index);
+            AddImage(_r.ReadInt32(), control.Name, GuiImageRole.ButtonMouseOver, index);
+            AddImage(_r.ReadInt32(), control.Name, GuiImageRole.ButtonPushed, index);
             if (Legacy)
                 _r.Skip(3 * 4); // runtime state
             int font = _r.ReadInt32();
@@ -179,10 +195,12 @@ namespace AGSTools
                 _r.Skip(itemCount * 2L);
         }
 
-        /// <summary>Reads the common GUIObject fields and returns the control's script name and size.</summary>
-        private (string Name, int Width, int Height) ReadControlBase()
+        /// <summary>Reads the common GUIObject fields and returns the control's script name, place and size.</summary>
+        private (string Name, int X, int Y, int Width, int Height) ReadControlBase()
         {
-            _r.Skip(3 * 4); // flags, x, y
+            _r.ReadInt32(); // flags
+            int x = _r.ReadInt32();
+            int y = _r.ReadInt32();
             int width = _r.ReadInt32();
             int height = _r.ReadInt32();
             _r.ReadInt32(); // z-order
@@ -195,10 +213,10 @@ namespace AGSTools
                 for (int i = 0; i < handlers; i++)
                     _r.ReadCString();
             }
-            return (name, width, height);
+            return (name, x, y, width, height);
         }
 
-        private static void Add(List<GuiText> texts, GuiTextKind kind, (string Name, int Width, int Height) control, string text, int font)
+        private static void Add(List<GuiText> texts, GuiTextKind kind, (string Name, int X, int Y, int Width, int Height) control, string text, int font)
         {
             if (!string.IsNullOrWhiteSpace(text))
                 texts.Add(new GuiText(kind, control.Name, text, control.Width, control.Height, font));

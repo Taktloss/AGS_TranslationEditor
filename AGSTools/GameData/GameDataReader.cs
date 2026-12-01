@@ -428,7 +428,7 @@ namespace AGSTools
                 guiCount = _r.ReadCount("GUI", 100_000);
             }
 
-            var gui = new GuiReader(_r, version, _game.GuiImages);
+            var gui = new GuiReader(_r, version, _game.GuiImages, _game.Guis, _game.GuiButtons);
             for (int i = 0; i < guiCount; i++)
                 gui.ReadGuiMain();
             gui.ReadControls(_game.GuiTexts);

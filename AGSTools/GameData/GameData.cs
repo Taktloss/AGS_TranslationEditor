@@ -49,7 +49,20 @@ namespace AGSTools
     /// into such images, so these are the first place to look for text in pictures.
     /// </summary>
     /// <param name="Owner">Script name of the GUI (background) or the button.</param>
-    public sealed record GuiImage(int Sprite, string Owner, GuiImageRole Role);
+    /// <param name="Button">For button images: index into <see cref="GameData.GuiButtons"/>; otherwise -1.</param>
+    public sealed record GuiImage(int Sprite, string Owner, GuiImageRole Role, int Button = -1);
+
+    /// <summary>Kind of a GUI control as stored in a GUI's control list (GUIControlType in Common/gui/guidefines.h).</summary>
+    public enum GuiControlType { None = 0, Button = 1, Label = 2, InvWindow = 3, Slider = 4, TextBox = 5, ListBox = 6 }
+
+    /// <summary>Where a GUI is on the screen and how it looks without its controls, for a preview of its images.</summary>
+    /// <param name="BackgroundColor">AGS color number; 0 is transparent.</param>
+    /// <param name="Controls">The GUI's controls: type and index into the game-wide list of that type.</param>
+    public sealed record GuiLayout(string Name, int X, int Y, int Width, int Height, int BackgroundColor, int BackgroundSprite,
+        IReadOnlyList<(GuiControlType Type, int Index)> Controls);
+
+    /// <summary>A GUI button's place on its GUI and its normal image.</summary>
+    public sealed record GuiButtonLayout(string Name, int X, int Y, int Width, int Height, int Image);
 
     /// <summary>Settings of a game font (FontInfo in Common/ac/gamestructdefines.h).</summary>
     /// <param name="Size">Point size for TTF fonts (or a scaling multiplier, see <see cref="SizeIsMultiplier"/>).</param>
@@ -106,6 +119,12 @@ namespace AGSTools
 
         /// <summary>Sprites used as GUI backgrounds and button images.</summary>
         public List<GuiImage> GuiImages { get; } = new();
+
+        /// <summary>All GUIs with position and background, in GUI order.</summary>
+        public List<GuiLayout> Guis { get; } = new();
+
+        /// <summary>All GUI buttons in game-wide order (what <see cref="GuiLayout.Controls"/> refers to).</summary>
+        public List<GuiButtonLayout> GuiButtons { get; } = new();
         public List<string> ParserWords { get; } = new();
 
         /// <summary>Game information map (v3.6.3+: description, developer, genre, ...).</summary>
