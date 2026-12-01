@@ -19,7 +19,7 @@ namespace AGSFontEditor.Theming
         string Error, string Warning, string Info, string Success, string Special)
     {
         /// <summary>Background of rows that still need a translation.</summary>
-        public string Untranslated => AppTheme.Mix(Bg, Warning, 0.1);
+        public string Untranslated => AppTheme.Mix(Bg, Warning, IsDark ? 0.07 : 0.08);
         public string SuccessBg => AppTheme.Mix(Bg, Success, IsDark ? 0.16 : 0.14);
         public string SuccessText => AppTheme.Mix(Text, Success, 0.6);
         public string InfoBg => AppTheme.Mix(Bg, Info, IsDark ? 0.12 : 0.10);
@@ -28,6 +28,23 @@ namespace AGSFontEditor.Theming
         public string Overlay => "#CC" + Bg.TrimStart('#');
         /// <summary>Menus and other pop-ups: a little lighter than the panels in dark themes.</summary>
         public string Popup => IsDark ? AppTheme.Mix(Panel, Text, 0.05) : Bg;
+
+        // Ordinary buttons, combo boxes and spinners: a raised surface on the panels, a white card in light themes
+        public string Control => IsDark ? AppTheme.Mix(Panel, Text, 0.10) : AppTheme.Mix(Bg, "#FFFFFF", 0.6);
+        public string ControlHover => IsDark ? AppTheme.Mix(Panel, Text, 0.16) : AppTheme.Mix(Control, Text, 0.07);
+        public string ControlPressed => IsDark ? AppTheme.Mix(Panel, Text, 0.06) : AppTheme.Mix(Control, Text, 0.12);
+        /// <summary>Text boxes: the theme's input color in dark themes, a light card in light ones.</summary>
+        public string Field => IsDark ? Input : Control;
+        public string ControlDisabled => AppTheme.Mix(Panel, Text, IsDark ? 0.04 : 0.03);
+        public string ControlBorder => IsDark ? AppTheme.Mix(Panel, Text, 0.15) : AppTheme.Mix(Bg, Text, 0.2);
+        public string ControlBorderHover => IsDark ? AppTheme.Mix(Panel, Text, 0.26) : AppTheme.Mix(Bg, Text, 0.34);
+        /// <summary>Text of disabled controls: clearly dimmer than the text, but still about 3:1 on the panels.</summary>
+        public string TextDisabled => AppTheme.Mix(Bg, Text, IsDark ? 0.5 : 0.6);
+        public string AccentHover => AppTheme.Mix(Accent, IsDark ? "#FFFFFF" : "#000000", 0.12);
+        public string AccentPressed => AppTheme.Mix(Accent, "#000000", IsDark ? 0.12 : 0.22);
+        /// <summary>Rows of lists under the mouse: quieter than <see cref="Hover"/>, which marks toolbar buttons.</summary>
+        public string ListHover => AppTheme.Mix(Panel, Text, IsDark ? 0.07 : 0.06);
+        public string SelectionHover => AppTheme.Mix(Selection, Text, 0.07);
     }
 
     /// <summary>
@@ -42,27 +59,27 @@ namespace AGSFontEditor.Theming
         public static readonly IReadOnlyList<Palette> All = new[]
         {
             new Palette(Dark, true, "#1E1E1E", "#252526", "#3C3C3C", "#3C3C3C", "#474747", "#2A2A2A", "#6A6A6A",
-                "#CCCCCC", "#D4D4D4", "#FFFFFF", "#8A8A8A", "#5A5A5A", "#007ACC", "#0E4F80", "#FFFFFF",
+                "#CCCCCC", "#D4D4D4", "#FFFFFF", "#8F8F8F", "#6B6B6B", "#007ACC", "#0E4F80", "#FFFFFF",
                 "#505050", "#094771", "#264F78", "#F48771", "#E8A060", "#75BEFF", "#89D185", "#C586C0"),
             new Palette(Light, false, "#FFFFFF", "#F3F3F3", "#E4E4E4", "#FFFFFF", "#C8C8C8", "#E5E5E5", "#A0A0A0",
-                "#333333", "#1E1E1E", "#000000", "#6E6E6E", "#9A9A9A", "#007ACC", "#CCE4F7", "#FFFFFF",
+                "#333333", "#1E1E1E", "#000000", "#6B6B6B", "#8E8E8E", "#007ACC", "#CCE4F7", "#FFFFFF",
                 "#E0E0E0", "#C7DFF5", "#ADD6FF", "#C72E0F", "#B07800", "#0062A3", "#388A34", "#AF00DB"),
-            // Catppuccin (https://catppuccin.com/palette): base, mantle, crust, surface0-2, text, overlay1, overlay0, accents
+            // Catppuccin (https://catppuccin.com/palette): base, mantle, crust, surface0-2, text, subtext0, overlay1, accents
             Catppuccin("Catppuccin Mocha", true, "#1E1E2E", "#181825", "#11111B", "#313244", "#45475A", "#585B70",
-                "#CDD6F4", "#7F849C", "#6C7086", "#CBA6F7", "#F38BA8", "#FAB387", "#89B4FA", "#A6E3A1", "#F5C2E7"),
+                "#CDD6F4", "#A6ADC8", "#7F849C", "#CBA6F7", "#F38BA8", "#FAB387", "#89B4FA", "#A6E3A1", "#F5C2E7"),
             Catppuccin("Catppuccin Macchiato", true, "#24273A", "#1E2030", "#181926", "#363A4F", "#494D64", "#5B6078",
-                "#CAD3F5", "#8087A2", "#6E738D", "#C6A0F6", "#ED8796", "#F5A97F", "#8AADF4", "#A6DA95", "#F5BDE6"),
+                "#CAD3F5", "#A5ADCB", "#8087A2", "#C6A0F6", "#ED8796", "#F5A97F", "#8AADF4", "#A6DA95", "#F5BDE6"),
             Catppuccin("Catppuccin Frappé", true, "#303446", "#292C3C", "#232634", "#414559", "#51576D", "#626880",
-                "#C6D0F5", "#838BA7", "#737994", "#CA9EE6", "#E78284", "#EF9F76", "#8CAAEE", "#A6D189", "#F4B8E4"),
+                "#C6D0F5", "#A5ADCE", "#838BA7", "#CA9EE6", "#E78284", "#EF9F76", "#8CAAEE", "#A6D189", "#F4B8E4"),
             Catppuccin("Catppuccin Latte", false, "#EFF1F5", "#E6E9EF", "#DCE0E8", "#CCD0DA", "#BCC0CC", "#ACB0BE",
-                "#4C4F69", "#8C8FA1", "#9CA0B0", "#8839EF", "#D20F39", "#FE640B", "#1E66F5", "#40A02B", "#EA76CB"),
+                "#4C4F69", "#6C6F85", "#8C8FA1", "#8839EF", "#D20F39", "#FE640B", "#1E66F5", "#40A02B", "#EA76CB"),
         };
 
         private static Palette Catppuccin(string name, bool dark, string @base, string mantle, string crust,
-            string surface0, string surface1, string surface2, string text, string overlay1, string overlay0,
+            string surface0, string surface1, string surface2, string text, string subtext0, string overlay1,
             string mauve, string red, string peach, string blue, string green, string pink) =>
             new(name, dark, @base, mantle, crust, surface0, surface1, surface0, surface2,
-                text, text, text, overlay1, overlay0,
+                text, text, text, subtext0, overlay1,
                 mauve, Mix(@base, mauve, 0.35), crust,
                 surface1, Mix(@base, mauve, 0.22), Mix(@base, blue, 0.25),
                 red, peach, blue, green, pink);
@@ -94,6 +111,7 @@ namespace AGSFontEditor.Theming
             app.Resources["SystemAccentColor"] = Color.Parse(palette.Accent);
             foreach (var (key, color) in FluentBrushes)
                 app.Resources[key] = app.Resources["Th." + color];
+            app.Resources["ControlCornerRadius"] = new CornerRadius(6);
             app.Resources["OverlayCornerRadius"] = new CornerRadius(8);
             app.Resources["MenuFlyoutPresenterThemePadding"] = new Thickness(4);
             app.Resources["MenuFlyoutPresenterBorderThemeThickness"] = new Thickness(1);
@@ -118,9 +136,145 @@ namespace AGSFontEditor.Theming
             ("MenuFlyoutSubItemChevronSubMenuOpened", "TextStrong"),
             ("MenuFlyoutSeparatorBackground", "BorderSubtle"),
             ("DataGridCurrencyVisualPrimaryBrush", "Accent"),
+            ("DataGridColumnHeaderHoveredBackgroundBrush", "ListHover"),
+            ("DataGridColumnHeaderPressedBackgroundBrush", "Hover"),
+            ("DataGridFillerColumnGridLinesBrush", "BorderSubtle"),
+            ("DataGridScrollBarsSeparatorBackground", "Bg"),
             ("ToolTipBackground", "Popup"),
             ("ToolTipBorderBrush", "Border"),
             ("ToolTipForeground", "Text"),
+
+            // Buttons (also the spinners of number fields)
+            ("ButtonBackground", "Control"),
+            ("ButtonBackgroundPointerOver", "ControlHover"),
+            ("ButtonBackgroundPressed", "ControlPressed"),
+            ("ButtonBackgroundDisabled", "ControlDisabled"),
+            ("ButtonBorderBrush", "ControlBorder"),
+            ("ButtonBorderBrushPointerOver", "ControlBorderHover"),
+            ("ButtonBorderBrushPressed", "ControlBorder"),
+            ("ButtonBorderBrushDisabled", "BorderSubtle"),
+            ("ButtonForeground", "TextBright"),
+            ("ButtonForegroundPointerOver", "TextStrong"),
+            ("ButtonForegroundPressed", "TextStrong"),
+            ("ButtonForegroundDisabled", "TextDisabled"),
+            ("RepeatButtonBackground", "Control"),
+            ("RepeatButtonBackgroundPointerOver", "ControlHover"),
+            ("RepeatButtonBackgroundPressed", "ControlPressed"),
+            ("RepeatButtonBackgroundDisabled", "ControlDisabled"),
+            ("RepeatButtonBorderBrush", "ControlBorder"),
+            ("RepeatButtonBorderBrushPointerOver", "ControlBorderHover"),
+            ("RepeatButtonBorderBrushPressed", "ControlBorder"),
+            ("RepeatButtonBorderBrushDisabled", "BorderSubtle"),
+            ("RepeatButtonForeground", "TextBright"),
+            ("RepeatButtonForegroundPointerOver", "TextStrong"),
+            ("RepeatButtonForegroundPressed", "TextStrong"),
+            ("RepeatButtonForegroundDisabled", "TextDisabled"),
+            ("ToggleButtonBackground", "Control"),
+            ("ToggleButtonBackgroundPointerOver", "ControlHover"),
+            ("ToggleButtonBackgroundPressed", "ControlPressed"),
+            ("ToggleButtonBackgroundDisabled", "ControlDisabled"),
+            ("ToggleButtonBackgroundChecked", "AccentMuted"),
+            ("ToggleButtonBackgroundCheckedPointerOver", "AccentMuted"),
+            ("ToggleButtonBackgroundCheckedPressed", "AccentMuted"),
+            ("ToggleButtonForegroundChecked", "TextStrong"),
+            ("ToggleButtonForegroundCheckedPointerOver", "TextStrong"),
+            ("ToggleButtonForegroundCheckedPressed", "TextStrong"),
+
+            // Text boxes and number fields
+            ("TextControlBackground", "Field"),
+            ("TextControlBackgroundPointerOver", "Field"),
+            ("TextControlBackgroundFocused", "Field"),
+            ("TextControlBackgroundDisabled", "ControlDisabled"),
+            ("TextControlBorderBrush", "ControlBorder"),
+            ("TextControlBorderBrushPointerOver", "ControlBorderHover"),
+            ("TextControlBorderBrushFocused", "Accent"),
+            ("TextControlBorderBrushDisabled", "BorderSubtle"),
+            ("TextControlForeground", "TextBright"),
+            ("TextControlForegroundPointerOver", "TextBright"),
+            ("TextControlForegroundFocused", "TextBright"),
+            ("TextControlForegroundDisabled", "TextDisabled"),
+            ("TextControlPlaceholderForeground", "TextMuted"),
+            ("TextControlPlaceholderForegroundPointerOver", "TextMuted"),
+            ("TextControlPlaceholderForegroundFocused", "TextMuted"),
+            ("TextControlPlaceholderForegroundDisabled", "TextDisabled"),
+
+            // Combo boxes and their lists
+            ("ComboBoxBackground", "Control"),
+            ("ComboBoxBackgroundPointerOver", "ControlHover"),
+            ("ComboBoxBackgroundPressed", "ControlPressed"),
+            ("ComboBoxBackgroundDisabled", "ControlDisabled"),
+            ("ComboBoxBorderBrush", "ControlBorder"),
+            ("ComboBoxBorderBrushPointerOver", "ControlBorderHover"),
+            ("ComboBoxBorderBrushPressed", "ControlBorderHover"),
+            ("ComboBoxBorderBrushDisabled", "BorderSubtle"),
+            ("ComboBoxForeground", "TextBright"),
+            ("ComboBoxForegroundDisabled", "TextDisabled"),
+            ("ComboBoxPlaceHolderForeground", "TextMuted"),
+            ("ComboBoxDropDownGlyphForeground", "TextMuted"),
+            ("ComboBoxDropDownGlyphForegroundDisabled", "TextDisabled"),
+            ("ComboBoxDropDownBackground", "Popup"),
+            ("ComboBoxDropDownBorderBrush", "Border"),
+            ("ComboBoxItemForeground", "Text"),
+            ("ComboBoxItemForegroundPointerOver", "TextStrong"),
+            ("ComboBoxItemForegroundPressed", "TextStrong"),
+            ("ComboBoxItemForegroundSelected", "TextStrong"),
+            ("ComboBoxItemForegroundSelectedPointerOver", "TextStrong"),
+            ("ComboBoxItemForegroundSelectedPressed", "TextStrong"),
+            ("ComboBoxItemForegroundDisabled", "TextDisabled"),
+            ("ComboBoxItemBackgroundPointerOver", "ListHover"),
+            ("ComboBoxItemBackgroundPressed", "Selection"),
+            ("ComboBoxItemBackgroundSelected", "Selection"),
+            ("ComboBoxItemBackgroundSelectedPointerOver", "SelectionHover"),
+            ("ComboBoxItemBackgroundSelectedPressed", "SelectionHover"),
+
+            // Check boxes: the frame of an unchecked box stays visible in light themes
+            ("CheckBoxForegroundUnchecked", "Text"),
+            ("CheckBoxForegroundUncheckedPointerOver", "TextStrong"),
+            ("CheckBoxForegroundUncheckedPressed", "TextStrong"),
+            ("CheckBoxForegroundUncheckedDisabled", "TextDisabled"),
+            ("CheckBoxForegroundChecked", "Text"),
+            ("CheckBoxForegroundCheckedPointerOver", "TextStrong"),
+            ("CheckBoxForegroundCheckedPressed", "TextStrong"),
+            ("CheckBoxForegroundCheckedDisabled", "TextDisabled"),
+            ("CheckBoxCheckBackgroundFillUnchecked", "Field"),
+            ("CheckBoxCheckBackgroundFillUncheckedPointerOver", "Field"),
+            ("CheckBoxCheckBackgroundFillUncheckedPressed", "ControlPressed"),
+            ("CheckBoxCheckBackgroundFillUncheckedDisabled", "ControlDisabled"),
+            ("CheckBoxCheckBackgroundStrokeUnchecked", "ControlBorderHover"),
+            ("CheckBoxCheckBackgroundStrokeUncheckedPointerOver", "TextMuted"),
+            ("CheckBoxCheckBackgroundStrokeUncheckedPressed", "TextMuted"),
+            ("CheckBoxCheckBackgroundStrokeUncheckedDisabled", "BorderSubtle"),
+            ("CheckBoxCheckBackgroundFillChecked", "Accent"),
+            ("CheckBoxCheckBackgroundFillCheckedPointerOver", "AccentHover"),
+            ("CheckBoxCheckBackgroundFillCheckedPressed", "AccentPressed"),
+            ("CheckBoxCheckBackgroundFillCheckedDisabled", "TextDisabled"),
+            ("CheckBoxCheckGlyphForegroundChecked", "OnAccent"),
+            ("CheckBoxCheckGlyphForegroundCheckedPointerOver", "OnAccent"),
+            ("CheckBoxCheckGlyphForegroundCheckedPressed", "OnAccent"),
+            ("CheckBoxCheckGlyphForegroundCheckedDisabled", "ControlDisabled"),
+
+            // List rows: a quiet hover, the theme's selection color
+            ("SystemControlHighlightListLowBrush", "ListHover"),
+            ("SystemControlHighlightListMediumBrush", "Hover"),
+            ("SystemControlHighlightListAccentLowBrush", "Selection"),
+            ("SystemControlHighlightListAccentMediumBrush", "SelectionHover"),
+            ("SystemControlHighlightListAccentHighBrush", "SelectionHover"),
+
+            // Sliders, scroll bars and the keyboard focus frame
+            ("SliderTrackFill", "Border"),
+            ("SliderTrackFillPointerOver", "ControlBorderHover"),
+            ("SliderTrackFillPressed", "ControlBorderHover"),
+            ("SliderThumbBackground", "Accent"),
+            ("SliderThumbBackgroundPointerOver", "AccentHover"),
+            ("SliderThumbBackgroundPressed", "AccentPressed"),
+            ("SliderTrackValueFill", "Accent"),
+            ("SliderTrackValueFillPointerOver", "AccentHover"),
+            ("SliderTrackValueFillPressed", "AccentPressed"),
+            ("ScrollBarPanningThumbBackground", "ControlBorderHover"),
+            ("ScrollBarThumbFillPointerOver", "TextMuted"),
+            ("ScrollBarThumbFillPressed", "Text"),
+            ("SystemControlFocusVisualPrimaryBrush", "Accent"),
+            ("SystemControlFocusVisualSecondaryBrush", "Bg"),
         };
 
         /// <summary>The theme saved by the translator, for the standalone font editor.</summary>

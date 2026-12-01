@@ -86,6 +86,8 @@ namespace AGSFontEditor.Localization
             ["Entries: {0}/{1}"] = "Einträge: {0}/{1}",
             ["Save changes to {0}?"] = "Änderungen an {0} speichern?",
             ["Open Translation File"] = "Übersetzungsdatei öffnen",
+            ["Open a translation (TRS, TRA, CSV, PO) or extract the texts of a game."] =
+                "Öffne eine Übersetzung (TRS, TRA, CSV, PO) oder extrahiere die Texte eines Spiels.",
             ["AGS Translation Files"] = "AGS-Übersetzungsdateien",
             ["CSV/TSV Files"] = "CSV/TSV-Dateien",
             ["PO Files"] = "PO-Dateien",

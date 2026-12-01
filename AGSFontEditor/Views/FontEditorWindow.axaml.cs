@@ -211,8 +211,8 @@ namespace AGSFontEditor.Views
         {
             bool result = false;
             var dialog = CreateDialog(message, out StackPanel buttons);
-            var yes = new Button { Content = Loc.T("Yes") };
-            var no = new Button { Content = Loc.T("No") };
+            var yes = new Button { Content = Loc.T("Yes"), MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center, Classes = { "primary" } };
+            var no = new Button { Content = Loc.T("No"), MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
             yes.Click += (s, e) => { result = true; dialog.Close(); };
             no.Click += (s, e) => dialog.Close();
             buttons.Children.Add(yes);
@@ -224,7 +224,7 @@ namespace AGSFontEditor.Views
         public static async Task Message(Window owner, string message)
         {
             var dialog = CreateDialog(message, out StackPanel buttons);
-            var ok = new Button { Content = Loc.T("OK") };
+            var ok = new Button { Content = Loc.T("OK"), MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center, Classes = { "primary" } };
             ok.Click += (s, e) => dialog.Close();
             buttons.Children.Add(ok);
             await dialog.ShowDialog(owner);
@@ -240,7 +240,7 @@ namespace AGSFontEditor.Views
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 CanResize = false,
             };
-            var panel = new StackPanel { Margin = new Avalonia.Thickness(16), Spacing = 12 };
+            var panel = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16 };
             panel.Children.Add(new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
             buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
             panel.Children.Add(buttons);

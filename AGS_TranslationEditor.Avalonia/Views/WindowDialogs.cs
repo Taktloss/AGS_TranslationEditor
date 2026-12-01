@@ -58,11 +58,11 @@ namespace AGS_TranslationEditor.Views
                 CanResize = false
             };
             bool result = false;
-            var panel = new StackPanel { Margin = new Avalonia.Thickness(16), Spacing = 12 };
+            var panel = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16 };
             panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
-            var yes = new Button { Content = Loc.T("Yes") };
-            var no = new Button { Content = Loc.T("No") };
+            var yes = new Button { Content = Loc.T("Yes"), MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center, Classes = { "primary" } };
+            var no = new Button { Content = Loc.T("No"), MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
             yes.Click += (s, e) => { result = true; dialog.Close(); };
             no.Click += (s, e) => { result = false; dialog.Close(); };
             buttons.Children.Add(yes);
@@ -84,13 +84,13 @@ namespace AGS_TranslationEditor.Views
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 CanResize = false
             };
-            var panel = new StackPanel { Margin = new Avalonia.Thickness(16), Spacing = 12 };
+            var panel = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16 };
             panel.Children.Add(new ScrollViewer
             {
                 MaxHeight = 480,
                 Content = new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }
             });
-            var ok = new Button { Content = Loc.T("OK"), HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = new Button { Content = Loc.T("OK"), HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center, Classes = { "primary" } };
             ok.Click += (s, e) => dialog.Close();
             panel.Children.Add(ok);
             dialog.Content = panel;
