@@ -107,19 +107,24 @@ die Menü-Buttons), lässt sich daraus eine WFN-Schrift bauen, mit der die Über
    **Schrift aus Bild...** klicken. Ist die eigene Schrift ausgewählt, fragt der Editor, ob die
    Buchstaben hinzugefügt werden sollen; sie werden an der Grundlinie der vorhandenen ausgerichtet.
 5. Die Statuszeile nennt die noch fehlenden Buchstaben. **✎** neben der Schriftauswahl öffnet die
-   Schrift im Font-Editor: Dort fehlende Buchstaben (z.B. aus ähnlichen ableiten) zeichnen und mit
+   Schrift im Font-Editor: **Fehlende Buchstaben ableiten** baut z.B. d, p, q aus b, u, m und h aus n,
+   l aus i. Den Rest dort zeichnen und mit
    *Schrift speichern unter* unter demselben Namen speichern. Beim Schließen des Font-Editors werden
    die Texte im Grafik-Editor mit der geänderten Schrift neu gezeichnet.
 
 Gut zu wissen:
 
-- Hintergrund ist die häufigste Farbe am Rand der Auswahl; alles, was sich deutlich davon abhebt,
-  gilt als Buchstabe. Einfarbige oder dunkle Hintergründe klappen am besten; Verläufe oder Muster
-  hinter den Wörtern landen sonst mit in den Buchstaben.
+- Den Hintergrund liest der Editor am Rand der Auswahl ab, für jede Stelle aus den nächsten
+  Randpixeln – so klappen auch Farbverläufe. Alles, was sich deutlich davon abhebt, gilt als
+  Buchstabe. Buchstaben, die den Rand berühren, stören dabei nicht. Muster hinter den Wörtern (Holz,
+  Stein) können trotzdem in die Buchstaben geraten; dann enger auswählen.
 - Buchstaben, die sich berühren, werden anhand der üblichen Buchstabenbreiten getrennt. Die
   Statuszeile meldet das – solche Buchstaben im Font-Editor prüfen.
-- WFN-Schriften sind einfarbig: Schattierungen des Originals werden zur Textfarbe (und optional dem
-  Umriss), die Form der Buchstaben bleibt.
+- Normal ist die Schrift einfarbig: Schattierungen des Originals werden zur Textfarbe. Mit dem
+  Häkchen **Schattiert** neben dem Knopf entsteht eine schattierte WFN-Schrift (16 Stufen), die helle
+  und dunkle Stellen der Buchstaben behält; die gewählte Textfarbe ist dann die mittlere Helligkeit.
+  Das Spiel lädt diese Schrift nie (die Texte werden in die Bilder gezeichnet), daher geht das mit
+  jeder AGS-Version.
 - Kommt ein Buchstabe mehrmals vor, zählt der erste. Ein späterer Schnitt ersetzt Buchstaben, die
   die Schrift schon hat.
 - Die Schriftdatei aufheben: Zum späteren Ändern der Texte braucht der Editor sie. Das Spiel selbst

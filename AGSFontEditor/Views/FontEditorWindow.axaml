@@ -254,6 +254,8 @@
                     ToolTip.Tip="{l:T 'Draws the selected umlaut (ä ö ü ë Ä Ö Ü Ë) as its base letter with two dots above. Capitals are made a little shorter if there is no room.'}" />
             <Button Content="{l:T 'Add Missing Umlauts'}" Command="{Binding ComposeMissingUmlautsCommand}" IsEnabled="{Binding HasFont}" Margin="0,0,4,4" FontSize="12"
                     ToolTip.Tip="{l:T 'Builds all umlauts this font lacks, or draws like the plain letter, from their base letters. Check them, then save.'}" />
+            <Button Content="{l:T 'Derive Missing Letters'}" Command="{Binding DeriveMissingLettersCommand}" IsEnabled="{Binding HasFont}" Margin="0,0,4,4" FontSize="12"
+                    ToolTip.Tip="{l:T 'Builds missing letters from similar ones the font has: d, p and q from b (and the other way round), u from n, m and h from n, n from m or h, l from i, W from M, F from E. A start for fonts cut from images; check and touch them up, then save.'}" />
           </WrapPanel>
 
           <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding CanEdit}">

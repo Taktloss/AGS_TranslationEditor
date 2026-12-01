@@ -17,10 +17,14 @@ public class GlyphCutterTests
     };
 
     /// <summary>Writes the text with the letters above, 1 pixel apart and 4 between words, at (x, y).</summary>
-    private static SpriteImage Write(string text, int x = 3, int y = 2, int letterGap = 1)
+    private static SpriteImage Write(string text, int x = 3, int y = 2, int letterGap = 1, Func<int, int, uint>? background = null)
     {
         var image = new SpriteImage(60, 12);
         Array.Fill(image.Pixels, Back);
+        if (background != null)
+            for (int by = 0; by < 12; by++)
+                for (int bx = 0; bx < 60; bx++)
+                    image[bx, by] = background(bx, by);
         foreach (char ch in text)
         {
             if (ch == ' ')
@@ -95,6 +99,52 @@ public class GlyphCutterTests
     }
 
     [Fact]
+    public void Letters_on_a_strong_gradient_are_cut_cleanly()
+    {
+        // Black on the left to a bright red on the right, about as far from black as the letters are
+        static uint Gradient(int x, int y) => 0xFF000000 | (uint)(x * 4) << 16 | (uint)(x * 2) << 8 | (uint)x;
+        SpriteImage image = Write("New Game", background: Gradient);
+
+        var cut = GlyphCutter.Cut(image, new PixelArea(0, 0, 60, 12), "New Game")!;
+
+        Assert.Equal((0, 0), (cut.Split, cut.NotFound));
+        foreach (var g in cut.Glyphs)
+            Assert.Equal(Letters[g.Text[0]].Take(6).Select(r => r + "."), Rows(g.Glyph));
+    }
+
+    [Fact]
+    public void A_letter_reaching_the_edge_of_the_selection_does_not_become_background()
+    {
+        SpriteImage image = Write("New Game", y: 0);
+
+        // The selection starts at the top row of N and G
+        var cut = GlyphCutter.Cut(image, new PixelArea(0, 0, 60, 12), "New Game")!;
+
+        Assert.Equal(Letters['G'].Take(6).Select(r => r + "."), Rows(cut.Glyphs.Single(g => g.Text == "G").Glyph));
+    }
+
+    [Fact]
+    public void Shaded_letters_keep_lighter_and_darker_pixels()
+    {
+        SpriteImage image = Write("N");
+        for (int x = 0; x < 60; x++)
+        {
+            if (image[x, 2] == Ink)
+                image[x, 2] = 0xFFFFFFC0; // light top row
+            if (image[x, 7] == Ink)
+                image[x, 7] = 0xFFC09040; // dark bottom row
+        }
+
+        var glyph = GlyphCutter.Cut(image, new PixelArea(0, 0, 60, 12), "N", shaded: true)!.Glyphs[0].Glyph;
+
+        Assert.Equal(4, glyph.BitsPerPixel);
+        Assert.Equal(15, glyph.GetShade(0, 0));
+        Assert.Equal(8, glyph.GetShade(0, 2));
+        Assert.Equal(1, glyph.GetShade(0, 5));
+        Assert.Equal(0, glyph.GetShade(1, 2));
+    }
+
+    [Fact]
     public void An_area_without_letters_gives_nothing()
     {
         Assert.Null(GlyphCutter.Cut(Write(""), new PixelArea(0, 0, 60, 12), "New"));
@@ -137,5 +187,16 @@ public class GlyphCutterTests
         Assert.True(vm.FontFromSelection(font, addToFile: true), vm.StatusText);
         Assert.True(WfnFont.Read(font).HasGlyph('m'));
         Assert.Single(vm.Fonts, f => f.Key == "file:" + Path.GetFullPath(font));
+
+        // A shaded font keeps the shades; letters added later get them too
+        string shaded = root.File("shaded.wfn");
+        vm.CutShaded = true;
+        Assert.True(vm.FontFromSelection(shaded, addToFile: false), vm.StatusText);
+        vm.CutShaded = false;
+        vm.OriginalText = "Ne";
+        Assert.True(vm.FontFromSelection(shaded, addToFile: true), vm.StatusText);
+        WfnFont read = WfnFont.Read(shaded);
+        Assert.True(read.IsShaded);
+        Assert.Equal(4, read.GetGlyph('N')!.BitsPerPixel);
     }
 }

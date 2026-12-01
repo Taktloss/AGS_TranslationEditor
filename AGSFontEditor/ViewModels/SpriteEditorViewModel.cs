@@ -934,6 +934,13 @@ namespace AGSFontEditor.ViewModels
             return choice;
         }
 
+        /// <summary>
+        /// Font from Image makes a shaded font that keeps the light and dark parts of the letters. Only the images
+        /// get the text, so the game does not need to load shaded fonts.
+        /// </summary>
+        [ObservableProperty]
+        private bool _cutShaded;
+
         /// <summary>The selected font if it is a WFN file the letters from the image can be added to.</summary>
         public string? FontFileToExtend =>
             SelectedFont is { Key: var key } && key.StartsWith("file:", StringComparison.Ordinal)
@@ -958,16 +965,19 @@ namespace AGSFontEditor.ViewModels
                 StatusText = Loc.T("Enter the words of the selection in the \"Original\" field, letter by letter as in the image.");
                 return false;
             }
-            var cut = GlyphCutter.Cut(Original(item.Id), new PixelArea(sel.X, sel.Y, sel.Width, sel.Height), OriginalText);
-            if (cut == null || cut.Glyphs.Count == 0)
-            {
-                StatusText = Loc.T("No letters found in the selection.");
-                return false;
-            }
             try
             {
                 bool exists = addToFile && File.Exists(fontPath);
                 WfnFont font = exists ? WfnFont.Read(fontPath) : new WfnFont();
+                // A new font is shaded if wanted; letters for an existing one get its kind
+                if (!exists && CutShaded)
+                    font.SetBitsPerPixel(4);
+                var cut = GlyphCutter.Cut(Original(item.Id), new PixelArea(sel.X, sel.Y, sel.Width, sel.Height), OriginalText, font.IsShaded);
+                if (cut == null || cut.Glyphs.Count == 0)
+                {
+                    StatusText = Loc.T("No letters found in the selection.");
+                    return false;
+                }
                 int? Code(string s) => FontCoverage.EngineCode(s, _encoding) is int c and >= 0 ? c : null;
                 List<int> codes = GlyphCutter.AddTo(font, cut, Code);
                 if (codes.Count == 0)
@@ -992,7 +1002,7 @@ namespace AGSFontEditor.ViewModels
                 if (cut.NotFound > 0)
                     status += " " + Loc.F("{0} letters were not found; does the \"Original\" field match the selection?", cut.NotFound);
                 if (missing.Count > 0)
-                    status += " " + Loc.F("Still missing: {0}. Cut them from other images or draw them in the font editor.", string.Join("", missing));
+                    status += " " + Loc.F("Still missing: {0}. Cut them from other images, or open the font with ✎ to derive them from similar letters or draw them.", string.Join("", missing));
                 StatusText = status;
                 return true;
             }
