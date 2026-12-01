@@ -4,6 +4,8 @@
         xmlns:vm="using:AGSFontEditor.ViewModels"
         xmlns:controls="using:AGSFontEditor.Controls"
         xmlns:ic="using:AGSFontEditor.Controls"
+        xmlns:ags="using:AGSTools"
+        xmlns:r="using:AGSFontEditor.Rendering"
         x:Class="AGSFontEditor.Views.SpriteEditorWindow"
         x:DataType="vm:SpriteEditorViewModel"
         Title="{l:T 'AGS Image Editor'}"
@@ -86,11 +88,13 @@
         <TextBlock DockPanel.Dock="Top" Classes="paneltitle" Text="{Binding ListHeader}" Margin="10,6,10,4" />
         <StackPanel DockPanel.Dock="Top" Margin="8,0,8,6" Spacing="4">
           <TextBox Text="{Binding FilterText}" FontSize="12" Watermark="{Binding FilterHint}" />
-          <CheckBox IsChecked="{Binding OnlyLarge}" Content="{l:T 'Hide small sprites'}" FontSize="12" IsVisible="{Binding !ShowRooms}" />
-          <CheckBox IsChecked="{Binding OnlyUsed}" Content="{l:T 'Only GUI and room object images'}" FontSize="12" IsVisible="{Binding !ShowRooms}"
+          <CheckBox IsChecked="{Binding OnlyLarge}" Content="{l:T 'Hide small sprites'}" FontSize="12" IsVisible="{Binding ShowSprites}" />
+          <CheckBox IsChecked="{Binding OnlyUsed}" Content="{l:T 'Only GUI and room object images'}" FontSize="12" IsVisible="{Binding ShowSprites}"
                     ToolTip.Tip="{l:T 'Sprites the game shows as GUI backgrounds, buttons or room objects. Menus, notes and signs with painted words are usually among them. Type a GUI, button or room name in the filter, e.g. gMenu or room22.'}" />
           <CheckBox IsChecked="{Binding OnlyChanged}" Content="{l:T 'Only changed images'}" FontSize="12" />
           <TextBlock Text="{Binding CountText}" Classes="muted" />
+          <TextBlock Classes="muted" IsVisible="{Binding ShowTexts}" TextWrapping="Wrap"
+                     Text="{l:T 'All images with texts written in here, with the original words and the new ones.'}" />
         </StackPanel>
         <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" Background="Transparent">
           <ListBox.ItemTemplate>
@@ -109,6 +113,8 @@
                   <TextBlock Text="{Binding SizeText}" Classes="muted" />
                   <TextBlock Text="{Binding UsesText}" IsVisible="{Binding HasUses}" FontSize="11" Foreground="{DynamicResource Th.Info}"
                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UsesTip}" />
+                  <TextBlock Text="{Binding TextsText}" IsVisible="{Binding HasTexts}" FontSize="11" Foreground="{DynamicResource Th.Text}"
+                             TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TextsText}" />
                   <TextBlock Text="{l:T 'changed'}" IsVisible="{Binding IsChanged}" Foreground="{DynamicResource Th.Warning}" FontSize="11" />
                 </StackPanel>
               </Grid>
@@ -130,11 +136,21 @@
             <TextBlock Text="{l:T 'Zoom:'}" VerticalAlignment="Center" Foreground="{DynamicResource Th.Text}" FontSize="12" Margin="12,0,0,0" />
             <ComboBox ItemsSource="{Binding ZoomLevels}" SelectedItem="{Binding Zoom}" FontSize="12" />
             <CheckBox IsChecked="{Binding ShowOriginal}" Content="{l:T 'Show original'}" FontSize="12" />
+            <CheckBox IsChecked="{Binding ShowInGame}" Content="{l:T 'In the game'}" FontSize="12" IsVisible="{Binding CanShowInGame}"
+                      ToolTip.Tip="{l:T 'Shows the sprite on its GUI or in its room, with the other images there as edited. A preview: labels, button texts and changes by scripts are not drawn.'}" />
+            <ComboBox ItemsSource="{Binding PreviewPlaces}" SelectedItem="{Binding SelectedPlace}" FontSize="12" IsVisible="{Binding ShowInGame}" MaxWidth="260">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="ags:SpritePlace">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
         </Border>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectionText}" Classes="muted" Margin="8,4" />
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource Th.Bg}">
           <controls:SpriteCanvas Name="Canvas" Source="{Binding Image}" Zoom="{Binding Zoom}" Selection="{Binding Selection}"
+                                 Highlight="{Binding Highlight}" IsHitTestVisible="{Binding !ShowInGame}"
                                  Margin="12" HorizontalAlignment="Left" VerticalAlignment="Top" />
         </ScrollViewer>
       </DockPanel>
@@ -143,7 +159,7 @@
 
       <!-- Tools -->
       <ScrollViewer Grid.Column="4" Background="{DynamicResource Th.Panel}">
-        <StackPanel Margin="10" Spacing="8" IsEnabled="{Binding HasSelection}">
+        <StackPanel Margin="10" Spacing="8" IsEnabled="{Binding CanEdit}">
           <TextBlock Classes="paneltitle" Text="{l:T 'COLOR'}" />
           <Grid ColumnDefinitions="28,*">
             <Border Width="22" Height="22" Background="{Binding ColorBrush}" BorderBrush="{DynamicResource Th.BorderStrong}" BorderThickness="1" />
@@ -153,9 +169,20 @@
 
           <TextBlock Classes="paneltitle" Text="{l:T 'AREA'}" Margin="0,8,0,0" />
           <TextBlock Classes="muted" Text="{l:T 'Drag over the image to select an area; right click removes the selection.'}" />
+          <Button Content="{l:T 'Fill from Surroundings'}" Command="{Binding FillFromSurroundingsCommand}" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="{l:T 'Removes the old words: fills the selection from the pixels around it. Works best on plain colors and gradients; select closely around the words.'}" />
           <Button Content="{l:T 'Fill Selection with Color'}" Command="{Binding FillSelectionCommand}" HorizontalAlignment="Stretch" />
 
           <TextBlock Classes="paneltitle" Text="{l:T 'TEXT'}" Margin="0,8,0,0" />
+          <ListBox ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}" MaxHeight="120" FontSize="12"
+                   IsVisible="{Binding HasLayers}" Background="{DynamicResource Th.Input}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="r:TextLayer">
+                <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Summary}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBox Text="{Binding OriginalText}" FontSize="12" Watermark="{l:T 'Original words (for the overview)'}" />
           <TextBox Text="{Binding TextToDraw}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" FontSize="12"
                    Watermark="{l:T 'Text to write into the image'}" />
           <Grid ColumnDefinitions="*,Auto">
@@ -169,8 +196,13 @@
             <Border Grid.Column="1" Width="22" Height="22" Background="{Binding OutlineBrush}" BorderBrush="{DynamicResource Th.BorderStrong}" BorderThickness="1" Margin="4,0,0,0" />
             <TextBox Grid.Column="2" Text="{Binding OutlineText}" FontSize="12" Margin="4,0,0,0" IsEnabled="{Binding UseOutline}" />
           </Grid>
-          <Button Content="{l:T 'Write Text'}" Command="{Binding DrawTextCommand}" HorizontalAlignment="Stretch" />
-          <TextBlock Classes="muted" Text="{l:T 'The text is written with a game font in the color above, centered vertically in the selection (or the whole image).'}" />
+          <Button Content="{l:T 'Write Text'}" Command="{Binding DrawTextCommand}" HorizontalAlignment="Stretch" Classes="primary" />
+          <Grid ColumnDefinitions="*,6,Auto" IsEnabled="{Binding HasLayerSelection}">
+            <Button Content="{l:T 'Apply to Selected Text'}" Command="{Binding UpdateLayerCommand}" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="{l:T 'Changes the text selected in the list to the wording, font, color and area set now'}" />
+            <Button Grid.Column="2" Content="{l:T 'Remove'}" Command="{Binding DeleteLayerCommand}" />
+          </Grid>
+          <TextBlock Classes="muted" Text="{l:T 'The text is written with a game font in the color above, centered vertically in the selection (or the whole image). It stays editable: select it in the list to change or remove it.'}" />
 
           <TextBlock Classes="paneltitle" Text="{l:T 'CHANGES'}" Margin="0,8,0,0" />
           <StackPanel Orientation="Horizontal" Spacing="6">

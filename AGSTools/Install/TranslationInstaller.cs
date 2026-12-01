@@ -76,8 +76,8 @@ namespace AGSTools
                 throw new IOException("The files to install are already in the game folder. Install from another folder, e.g. your work folder.");
 
             // Writing through a link would change the file it points to, e.g. in another game folder
-            foreach (string name in files.Select(Path.GetFileName).Append(ConfigName))
-                if (ExistingName(gameFolder, name!) is { } existing && new FileInfo(Path.Combine(gameFolder, existing)).LinkTarget != null)
+            foreach (string name in files.Select(f => Path.GetFileName(f)).Append(ConfigName))
+                if (ExistingName(gameFolder, name) is { } existing && new FileInfo(Path.Combine(gameFolder, existing)).LinkTarget != null)
                     throw new IOException($"'{existing}' in the game folder is a link; refusing to write through it.");
 
             var result = new InstallResult { GameFolder = gameFolder, Language = language };

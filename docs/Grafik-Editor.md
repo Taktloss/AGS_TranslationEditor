@@ -13,11 +13,13 @@ eigenständig mit `AGSFontEditor.App --images [spiel]`.
 
 1. [Bilder finden](#bilder-finden)
 2. [Im Editor ändern](#im-editor-ändern)
-3. [Mit einem Malprogramm ändern](#mit-einem-malprogramm-ändern)
-4. [Raumhintergründe](#raumhintergründe)
-5. [Patch erstellen und installieren](#patch-erstellen-und-installieren)
-6. [Kommandozeile](#kommandozeile)
-7. [Gut zu wissen](#gut-zu-wissen)
+3. [Im Spiel ansehen](#im-spiel-ansehen)
+4. [Übersicht: Texte in Bildern](#übersicht-texte-in-bildern)
+5. [Mit einem Malprogramm ändern](#mit-einem-malprogramm-ändern)
+6. [Raumhintergründe](#raumhintergründe)
+7. [Patch erstellen und installieren](#patch-erstellen-und-installieren)
+8. [Kommandozeile](#kommandozeile)
+9. [Gut zu wissen](#gut-zu-wissen)
 
 ## Bilder finden
 
@@ -43,20 +45,50 @@ auf einmal exportieren und in einem Bildbetrachter durchsehen.
 
 Für kurze Texte (Knöpfe, Überschriften, Schilder) reicht der Editor selbst:
 
-1. **Bereich wählen:** mit gedrückter linker Maustaste über den alten Text ziehen. Rechtsklick hebt
-   die Auswahl auf.
-2. **Farbe aufnehmen:** Strg+Klick auf den Hintergrund neben dem Text.
-3. **Auswahl mit Farbe füllen** übermalt den alten Text.
-4. **Text schreiben:** Text eingeben (mehrere Zeilen möglich), Schrift und Ausrichtung wählen,
+1. **Bereich wählen:** mit gedrückter linker Maustaste eng um den alten Text ziehen. Rechtsklick
+   hebt die Auswahl auf.
+2. **Alten Text entfernen:** *Aus Umgebung füllen* füllt die Auswahl aus den Pixeln drumherum.
+   Einfarbige Flächen bleiben einfarbig, Verläufe laufen weiter; feine Muster werden weich.
+   Alternativ nimmt Strg+Klick eine Farbe auf, und *Auswahl mit Farbe füllen* übermalt den Text.
+3. **Text schreiben:** Text eingeben (mehrere Zeilen möglich), Schrift und Ausrichtung wählen,
    Textfarbe mit Strg+Klick aus dem Bild nehmen oder als `#RRGGBB` eintippen, bei Bedarf einen
    Umriss einschalten, dann *Text schreiben*. Der Text sitzt senkrecht mittig in der Auswahl.
+   Ins Feld *Ursprüngliche Wörter* kannst du schreiben, was vorher dort stand – das erscheint in
+   der [Übersicht](#übersicht-texte-in-bildern).
+
+**Texte bleiben bearbeitbar.** Jeder geschriebene Text liegt als eigene Ebene über dem Bild und
+steht in der Liste über den Textfeldern. Ein Klick darauf lädt Wortlaut, Schrift, Farbe und Bereich
+zurück in die Felder; nach dem Ändern übernimmt *Auf ausgewählten Text anwenden* die neue Fassung,
+*Entfernen* löscht den Text wieder (das Bild darunter kommt zurück). Füllen ändert das Bild
+*unter* den Texten, die Texte bleiben darüber.
 
 Geschrieben wird mit den Schriften des Spiels, Pixel für Pixel wie im Spiel. Haben die
 Originalschriften keine Umlaute, lade mit *Schriftdatei...* deine eingedeutschte `agsfntN.wfn`
 oder `.ttf`. Die Statuszeile meldet Zeichen, die der Schrift fehlen.
 
 *Rückgängig* (Strg+Z) nimmt den letzten Schritt zurück, *Zurück zum Original* verwirft alle
-Änderungen am Bild. *Original zeigen* blendet zum Vergleich das unveränderte Bild ein.
+Änderungen und Texte des Bilds. *Original zeigen* blendet zum Vergleich das unveränderte Bild ein.
+*Durch PNG ersetzen...* ersetzt das ganze Bild; seine Texte fallen dabei weg.
+
+## Im Spiel ansehen
+
+Bei Bildern, die das Spiel auf einer GUI oder als Raumobjekt zeigt, erscheint oben das Häkchen
+*Im Spiel*. Es zeigt das Bild dort, wo es im Spiel steht: auf seiner GUI mit deren
+Hintergrundfarbe, Hintergrundbild und den anderen Knöpfen, oder als Objekt auf dem Raumhintergrund
+mit den übrigen Objekten. Ein oranger Rahmen markiert das Bild. Wird es an mehreren Stellen
+gezeigt, wählt die Liste daneben die Stelle. So siehst du, ob die neue Beschriftung neben den
+anderen Knöpfen passt.
+
+Alle Bilder erscheinen dabei so, wie du sie bearbeitet hast; *Original zeigen* tauscht nur das
+ausgewählte Bild gegen das Original. Es ist eine Vorschau: Labels, Knopftexte, Skalierung und
+alles, was Skripte beim Spielen ändern, wird nicht gezeichnet. Solange *Im Spiel* an ist, sind die
+Werkzeuge gesperrt.
+
+## Übersicht: Texte in Bildern
+
+Die dritte Liste links, *Texte in Bildern*, zeigt alle Bilder, in die du Texte geschrieben hast,
+jeweils mit `ursprüngliche Wörter → neue Wörter`. Das Filterfeld sucht dort in beiden. So lässt
+sich am Ende prüfen, ob alle Bildtexte übersetzt und einheitlich sind.
 
 ## Mit einem Malprogramm ändern
 
@@ -100,6 +132,10 @@ Malprogramm. Exportierte Hintergründe heißen `room075-bg1.png` (`bg1` ist der 
   (Skript, Hotspots, Masken) ist Byte für Byte das Original.
 - `sprites/` und `rooms/` – deine geänderten Bilder als PNG, damit du später mit
   *PNG-Ordner laden...* weiterarbeiten kannst
+- `texts/` – die geschriebenen Texte (`texts.json`) und die Bilder darunter. *PNG-Ordner laden...*
+  holt sie als bearbeitbare Texte zurück. Schriftdateien werden wieder geöffnet, wenn sie noch am
+  selben Ort liegen; sonst bleiben die Texte erhalten, werden aber erst nach *Schriftdatei...*
+  gezeichnet. Für das Spiel ist der Ordner nicht nötig.
 
 Sind nur Sprites oder nur Räume geändert, entsteht nur der jeweilige Teil.
 
