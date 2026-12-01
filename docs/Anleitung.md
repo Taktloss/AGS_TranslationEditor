@@ -544,7 +544,9 @@ Wie das technisch funktioniert, steht in **[docs/Live-Hook.md](Live-Hook.md)**.
   unter Wine; auf einem echten Windows noch nicht ausprobiert.
 - Die **TRS** der Übersetzung und die daraus erstellte **TRA**, dazu ggf. die angepassten Fonts.
 - Entweder das **Release-Paket** `…-linux-x64.tar.gz` (enthält Translator, `ags-test.sh` und den Hook
-  `agslive.so` mit `agsinject`) oder den **Quellcode** mit .NET 9 SDK, `gcc` und `make`.
+  `agslive.so` mit `agsinject`) oder den **Quellcode** mit .NET 9 SDK, `gcc` und `make`. Die
+  **AppImage** enthält den Hook auch: *Live* im Translator verbindet sich damit zu einem laufenden
+  Spiel. Für `ags-test.sh` nimm das `.tar.gz`.
 
 ### Schritt für Schritt
 

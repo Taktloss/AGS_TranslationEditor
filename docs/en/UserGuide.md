@@ -542,6 +542,8 @@ How this works technically is described in **[Live-Hook.md](Live-Hook.md)**.
 - The **TRS** of the translation and the **TRA** created from it, plus the adjusted fonts if any.
 - Either the **release package** `…-linux-x64.tar.gz` (contains the translator, `ags-test.sh` and
   the hook `agslive.so` with `agsinject`) or the **source code** with .NET 9 SDK, `gcc` and `make`.
+  The **AppImage** has the hook too: *Live* in the translator attaches it to a running game. For
+  `ags-test.sh` use the `.tar.gz`.
 
 ### Step by step
 

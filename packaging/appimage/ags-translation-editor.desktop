@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AGS Translation Editor
+Comment=Translate Adventure Game Studio games: texts, fonts and pictures
+Comment[de]=Adventure-Game-Studio-Spiele übersetzen: Texte, Schriften und Bilder
+Exec=AGS_TranslationEditor
+Icon=ags-translation-editor
+Categories=Development;Translation;
+Terminal=false
