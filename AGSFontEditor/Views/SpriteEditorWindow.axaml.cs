@@ -41,7 +41,11 @@ namespace AGSFontEditor.Views
             this.FindControl<Button>("BtnImport")!.Click += async (s, e) => await ImportPng();
             this.FindControl<Button>("BtnImportFolder")!.Click += async (s, e) => await ImportFolder();
             this.FindControl<Button>("BtnBuildPatch")!.Click += async (s, e) => await BuildPatch();
-            this.FindControl<SpriteCanvas>("Canvas")!.ColorPicked += (s, p) => ViewModel.PickColor(p);
+            var canvas = this.FindControl<SpriteCanvas>("Canvas")!;
+            canvas.ColorPicked += (s, p) => ViewModel.PickColor(p);
+            canvas.SelectionMoved += (s, before) => ViewModel.SelectionMoved(before);
+            // A click on the text that is selected already loads its settings again
+            this.FindControl<ListBox>("LayerList")!.Tapped += (s, e) => ViewModel.LoadLayerFields();
             this.FindControl<Button>("BtnAddFont")!.Click += async (s, e) =>
             {
                 var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

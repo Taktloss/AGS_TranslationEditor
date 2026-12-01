@@ -565,7 +565,6 @@ namespace AGSFontEditor.Localization
             ["Ctrl+click on the image picks a color. #RRGGBB, or #AARRGGBB with transparency (#00000000 is fully transparent)."] =
                 "Strg+Klick ins Bild übernimmt eine Farbe. #RRGGBB, oder #AARRGGBB mit Transparenz (#00000000 ist ganz durchsichtig).",
             ["AREA"] = "BEREICH",
-            ["Drag over the image to select an area; right click removes the selection."] = "Ziehe über das Bild, um einen Bereich auszuwählen; Rechtsklick hebt die Auswahl auf.",
             ["Fill Selection with Color"] = "Auswahl mit Farbe füllen",
             ["TEXT"] = "TEXT",
             ["Text to write into the image"] = "Text, der ins Bild geschrieben wird",
@@ -726,7 +725,9 @@ namespace AGSFontEditor.Localization
             ["Apply to Selected Text"] = "Auf ausgewählten Text anwenden",
             ["Changes the text selected in the list to the wording, font, color and area set now"] = "Ändert den in der Liste ausgewählten Text auf den jetzt eingestellten Wortlaut, Schrift, Farbe und Bereich",
             ["Remove"] = "Entfernen",
-            ["The text is written with a game font in the color above, centered vertically in the selection (or the whole image). It stays editable: select it in the list to change or remove it."] = "Der Text wird mit einer Schrift des Spiels in der Farbe oben geschrieben, senkrecht zentriert in der Auswahl (oder im ganzen Bild). Er bleibt bearbeitbar: wähle ihn in der Liste aus, um ihn zu ändern oder zu entfernen.",
+            ["The text is written with a game font in the color above, centered vertically in the selection (or the whole image). It stays editable: select it in the list to change or remove it, or drag it on the image (arrow keys move it by a pixel)."] = "Der Text wird mit einer Schrift des Spiels in der Farbe oben geschrieben, senkrecht zentriert in der Auswahl (oder im ganzen Bild). Er bleibt bearbeitbar: wähle ihn in der Liste aus, um ihn zu ändern oder zu entfernen, oder zieh ihn im Bild an eine andere Stelle (Pfeiltasten verschieben pixelweise).",
+            ["Text moved to {0}, {1}."] = "Text nach {0}, {1} verschoben.",
+            ["Drag over the image to select an area; drag inside it to move it, Shift+drag for a new one; right click removes the selection."] = "Ziehe über das Bild, um einen Bereich auszuwählen; Ziehen innerhalb verschiebt ihn, Umschalt+Ziehen wählt neu; Rechtsklick hebt die Auswahl auf.",
         };
     }
 }

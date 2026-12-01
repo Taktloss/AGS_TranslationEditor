@@ -844,9 +844,12 @@ namespace AGSFontEditor.ViewModels
         }
 
         /// <summary>Selecting a text puts its settings into the fields and selects its area, to change it.</summary>
-        partial void OnSelectedLayerChanged(TextLayer? value)
+        partial void OnSelectedLayerChanged(TextLayer? value) => LoadLayerFields();
+
+        /// <summary>Puts the settings of the selected text into the fields again (also when it is clicked again).</summary>
+        public void LoadLayerFields()
         {
-            if (value == null)
+            if (SelectedLayer is not { } value)
                 return;
             TextToDraw = value.Text;
             OriginalText = value.Original;
@@ -859,6 +862,27 @@ namespace AGSFontEditor.ViewModels
             AlignIndex = (int)value.Align;
             if (!ShowInGame)
                 Selection = new PixelRect(value.Area.X, value.Area.Y, value.Area.Width, value.Area.Height);
+        }
+
+        /// <summary>
+        /// Called when the selection was moved on the image: if it was the area of the selected text, the text
+        /// moves with it (one undo step).
+        /// </summary>
+        public void SelectionMoved(PixelRect before)
+        {
+            if (SelectedItem is not { } item || SelectedLayer is not { } layer || Selection is not { } now
+                || layer.Area != new PixelArea(before.X, before.Y, before.Width, before.Height))
+                return;
+            TextLayer[] layers = LayersOf(item.Id);
+            int index = Array.IndexOf(layers, layer);
+            if (index < 0)
+                return;
+            PushUndo(item.Id);
+            layers = (TextLayer[])layers.Clone();
+            layers[index] = layer with { Area = new PixelArea(now.X, now.Y, layer.Area.Width, layer.Area.Height) };
+            SetState(item.Id, _base.GetValueOrDefault(item.Id), layers);
+            SelectedLayer = Layers.ElementAtOrDefault(index);
+            StatusText = Loc.F("Text moved to {0}, {1}.", now.X, now.Y);
         }
 
         /// <summary>Adds font files (e.g. fonts with the characters of the translation) to write with.</summary>
