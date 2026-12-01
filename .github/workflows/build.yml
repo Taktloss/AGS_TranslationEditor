@@ -2,7 +2,8 @@ name: Build and Release
 
 # Runs only when started by hand, to save Actions minutes; releases are normally built locally
 # with scripts/release.sh. Started on a branch, it builds and tests everything and publishes the
-# apps for all platforms as workflow artifacts. Started on a tag like v2.0.0 it also creates the
+# apps for all platforms as workflow artifacts, like release.sh: archives, the Linux AppImages and the
+# macOS app bundles. Started on a tag like v2.0.0 it also creates the
 # GitHub release:  gh workflow run build.yml --ref v2.0.0
 
 on:
@@ -107,6 +108,18 @@ jobs:
           mkdir -p "$out/windows" && cp hooks/win/agslive.dll hooks/win/agsinject.exe "$out/windows/"
         fi
         if [[ ${{ matrix.rid }} == win-* ]]; then cp hooks/win/agslive.dll hooks/win/agsinject.exe "$out/"; fi
+    # macOS: the translator and the font editor as double-clickable apps with the program icon, signed
+    # ad hoc as a whole (Apple Silicon only starts signed apps); AGSTranslate stays a command line tool
+    - name: macOS app bundles
+      if: startsWith(matrix.rid, 'osx-')
+      run: |
+        out="publish/${{ steps.version.outputs.name }}"
+        version=${{ steps.version.outputs.version }}
+        scripts/macapp.sh "$out" AGS_TranslationEditor "AGS Translation Editor" io.github.taktloss.agstranslationeditor "${version%%-*}"
+        scripts/macapp.sh "$out" AGSFontEditor.App "AGS Font Editor" io.github.taktloss.agsfonteditor "${version%%-*}"
+        codesign --force --deep --sign - "$out/AGS Translation Editor.app"
+        codesign --force --deep --sign - "$out/AGS Font Editor.app"
+        codesign --verify --deep --strict "$out/AGS Translation Editor.app" "$out/AGS Font Editor.app"
     # Archives are made here because artifact uploads drop the executable bit
     - name: Package
       run: |
@@ -115,12 +128,33 @@ jobs:
         if [[ ${{ matrix.rid }} == win-* ]]; then 7z a -tzip -bso0 "$name.zip" "$name"
         else tar -czf "$name.tar.gz" "$name"; fi
         ls -la
+    # The AppImage runtime of AppImage/type2-runtime, the same build release.sh uses locally; the
+    # checksums make sure no other runtime ends up in a release. If "continuous" was rebuilt upstream,
+    # check the new build and update the checksums here.
+    - name: AppImage
+      if: startsWith(matrix.rid, 'linux-')
+      run: |
+        sudo apt-get update && sudo apt-get install -y squashfs-tools
+        if [[ ${{ matrix.rid }} == linux-x64 ]]; then
+          arch=x86_64 sum=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
+        else
+          arch=aarch64 sum=9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900
+        fi
+        export APPIMAGE_RUNTIME_DIR=$RUNNER_TEMP/appimage
+        mkdir -p "$APPIMAGE_RUNTIME_DIR"
+        curl -fsSL -o "$APPIMAGE_RUNTIME_DIR/runtime-$arch" \
+          "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$arch"
+        echo "$sum  $APPIMAGE_RUNTIME_DIR/runtime-$arch" | sha256sum -c -
+        # The archive was packed above; the AppImage gets the same folder
+        scripts/appimage.sh "publish/${{ steps.version.outputs.name }}" "$arch" \
+          "publish/AGS_TranslationEditor-${{ steps.version.outputs.version }}-$arch.AppImage"
     - uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.rid }}
         path: |
           publish/*.zip
           publish/*.tar.gz
+          publish/*.AppImage
         if-no-files-found: error
 
   release:
@@ -140,29 +174,15 @@ jobs:
         cd dist
         sha256sum * > SHA256SUMS.txt
         cat SHA256SUMS.txt
+    - uses: actions/checkout@v4
+      with:
+        path: src
+        sparse-checkout: scripts
     - uses: softprops/action-gh-release@v2
       with:
         name: AGS Translation Editor ${{ github.ref_name }}
         files: dist/*
         prerelease: ${{ contains(github.ref_name, '-') }}
         generate_release_notes: true
-        body: |
-          ## Downloads
-
-          | System | File |
-          |---|---|
-          | Windows (most PCs) | `…-win-x64.zip` |
-          | Windows on ARM | `…-win-arm64.zip` |
-          | Linux (most PCs) | `…-linux-x64.tar.gz` |
-          | Linux on ARM (e.g. Raspberry Pi 4/5, 64-bit) | `…-linux-arm64.tar.gz` |
-          | macOS, Apple Silicon (M1 and newer) | `…-osx-arm64.tar.gz` |
-          | macOS, Intel | `…-osx-x64.tar.gz` |
-
-          Each archive contains the translator (`AGS_TranslationEditor`), the font editor
-          (`AGSFontEditor.App`), the command line tool (`AGSTranslate`) and the user guide (`docs/`).
-          No .NET installation is needed.
-
-          **macOS:** the apps are not notarized. After unpacking, remove the download quarantine once:
-          `xattr -dr com.apple.quarantine AGS_TranslationEditor-*`
-
-          SHA-256 checksums: `SHA256SUMS.txt`
+        # The same download table as scripts/release.sh uses (all files are built here)
+        body_path: src/scripts/release-notes.md
