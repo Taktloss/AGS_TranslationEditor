@@ -15,11 +15,12 @@ with `AGSFontEditor.App --images [game]`.
 2. [Changing them in the editor](#changing-them-in-the-editor)
 3. [Seeing them in the game](#seeing-them-in-the-game)
 4. [Overview: texts in images](#overview-texts-in-images)
-5. [Changing them in a paint program](#changing-them-in-a-paint-program)
-6. [Room backgrounds](#room-backgrounds)
-7. [Creating and installing a patch](#creating-and-installing-a-patch)
-8. [Command line](#command-line)
-9. [Good to know](#good-to-know)
+5. [Rebuilding the lettering as a font](#rebuilding-the-lettering-as-a-font)
+6. [Changing them in a paint program](#changing-them-in-a-paint-program)
+7. [Room backgrounds](#room-backgrounds)
+8. [Creating and installing a patch](#creating-and-installing-a-patch)
+9. [Command line](#command-line)
+10. [Good to know](#good-to-know)
 
 ## Finding pictures
 
@@ -87,6 +88,37 @@ are not drawn. The tools are locked while *In the game* is on.
 The third list on the left, *Texts in images*, shows all pictures you wrote texts into, each with
 `original words → new words`. The filter searches both. This helps to check at the end that all
 texts in pictures are translated and consistent.
+
+## Rebuilding the lettering as a font
+
+If the text of a picture is painted in lettering the game has no font for (menu buttons, for
+example), you can build a WFN font from it so the translation looks the same:
+
+1. Select the words in the image closely, e.g. "New Game": only the words, without decorations.
+2. Type exactly what is written there into the *Original words* field (`New Game`).
+3. Click **Font from Image...** and create a new `.wfn` file (not in the game folder). The letters
+   N, e, w, G, a, m are cut out of the original image, lined up and saved with the word gap; the font
+   is then selected to write with.
+4. Do the same with other images in the same lettering ("Load Game", "Options" …) and click
+   **Font from Image...** again. With your font selected, the editor asks whether to add the letters;
+   they are lined up on the baseline of the letters already there.
+5. The status bar names the letters still missing. **✎** next to the font list opens the font in
+   the font editor: draw the missing letters there (e.g. from similar ones) and save with *Save Font
+   As* under the same name. When the font editor is closed, the texts are drawn with the changed font.
+
+Good to know:
+
+- The background is the most common color on the edge of the selection; everything that stands out
+  clearly from it counts as letter. Plain or dark backgrounds work best; gradients or patterns behind
+  the words would end up in the letters.
+- Letters that touch are split by the usual letter widths. The status bar says so; check those
+  letters in the font editor.
+- WFN fonts have one color: the shading of the original becomes the text color (and the outline, if
+  set); the shape of the letters stays.
+- A letter that appears twice is taken from its first place. A later cut replaces letters the font
+  already has.
+- Keep the font file: the editor needs it to change the texts later. The game does not, as the texts
+  are drawn into the images.
 
 ## Changing them in a paint program
 

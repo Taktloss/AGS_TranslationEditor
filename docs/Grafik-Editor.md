@@ -15,11 +15,12 @@ eigenständig mit `AGSFontEditor.App --images [spiel]`.
 2. [Im Editor ändern](#im-editor-ändern)
 3. [Im Spiel ansehen](#im-spiel-ansehen)
 4. [Übersicht: Texte in Bildern](#übersicht-texte-in-bildern)
-5. [Mit einem Malprogramm ändern](#mit-einem-malprogramm-ändern)
-6. [Raumhintergründe](#raumhintergründe)
-7. [Patch erstellen und installieren](#patch-erstellen-und-installieren)
-8. [Kommandozeile](#kommandozeile)
-9. [Gut zu wissen](#gut-zu-wissen)
+5. [Schrift aus dem Bild nachbauen](#schrift-aus-dem-bild-nachbauen)
+6. [Mit einem Malprogramm ändern](#mit-einem-malprogramm-ändern)
+7. [Raumhintergründe](#raumhintergründe)
+8. [Patch erstellen und installieren](#patch-erstellen-und-installieren)
+9. [Kommandozeile](#kommandozeile)
+10. [Gut zu wissen](#gut-zu-wissen)
 
 ## Bilder finden
 
@@ -91,6 +92,38 @@ Werkzeuge gesperrt.
 Die dritte Liste links, *Texte in Bildern*, zeigt alle Bilder, in die du Texte geschrieben hast,
 jeweils mit `ursprüngliche Wörter → neue Wörter`. Das Filterfeld sucht dort in beiden. So lässt
 sich am Ende prüfen, ob alle Bildtexte übersetzt und einheitlich sind.
+
+## Schrift aus dem Bild nachbauen
+
+Ist der Text eines Bildes in einer eigenen Schrift gemalt, die das Spiel nicht als Font hat (z.B.
+die Menü-Buttons), lässt sich daraus eine WFN-Schrift bauen, mit der die Übersetzung genauso aussieht:
+
+1. Die Wörter im Bild eng auswählen, z.B. „New Game“ – nur die Wörter, möglichst ohne Verzierungen.
+2. Ins Feld *Ursprüngliche Wörter* genau das eintippen, was dort steht (`New Game`).
+3. **Schrift aus Bild...** klicken und eine neue `.wfn`-Datei anlegen (nicht im Spielordner). Die
+   Buchstaben N, e, w, G, a, m werden aus dem Originalbild ausgeschnitten, gleich ausgerichtet und
+   samt Wortabstand gespeichert; die Schrift ist danach zum Schreiben ausgewählt.
+4. Weitere Bilder mit derselben Schrift genauso auswählen („Load Game“, „Options“ …) und wieder
+   **Schrift aus Bild...** klicken. Ist die eigene Schrift ausgewählt, fragt der Editor, ob die
+   Buchstaben hinzugefügt werden sollen; sie werden an der Grundlinie der vorhandenen ausgerichtet.
+5. Die Statuszeile nennt die noch fehlenden Buchstaben. **✎** neben der Schriftauswahl öffnet die
+   Schrift im Font-Editor: Dort fehlende Buchstaben (z.B. aus ähnlichen ableiten) zeichnen und mit
+   *Schrift speichern unter* unter demselben Namen speichern. Beim Schließen des Font-Editors werden
+   die Texte im Grafik-Editor mit der geänderten Schrift neu gezeichnet.
+
+Gut zu wissen:
+
+- Hintergrund ist die häufigste Farbe am Rand der Auswahl; alles, was sich deutlich davon abhebt,
+  gilt als Buchstabe. Einfarbige oder dunkle Hintergründe klappen am besten; Verläufe oder Muster
+  hinter den Wörtern landen sonst mit in den Buchstaben.
+- Buchstaben, die sich berühren, werden anhand der üblichen Buchstabenbreiten getrennt. Die
+  Statuszeile meldet das – solche Buchstaben im Font-Editor prüfen.
+- WFN-Schriften sind einfarbig: Schattierungen des Originals werden zur Textfarbe (und optional dem
+  Umriss), die Form der Buchstaben bleibt.
+- Kommt ein Buchstabe mehrmals vor, zählt der erste. Ein späterer Schnitt ersetzt Buchstaben, die
+  die Schrift schon hat.
+- Die Schriftdatei aufheben: Zum späteren Ändern der Texte braucht der Editor sie. Das Spiel selbst
+  braucht sie nicht, denn die Texte werden in die Bilder gezeichnet.
 
 ## Mit einem Malprogramm ändern
 
