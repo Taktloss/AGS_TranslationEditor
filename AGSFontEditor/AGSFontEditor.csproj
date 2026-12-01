@@ -20,4 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="..\AGSTools\AGSTools.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The program icon, set on every window by Theming/AppIcon.cs -->
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
 </Project>

@@ -37,6 +37,11 @@ prüft und bearbeitet und worauf man dabei achten muss.
 | **Grafik-Editor** | `AGSFontEditor.App --images` (auch im Translator unter *Tools → Grafik-Editor...*) | Text in Bildern (Briefe, Karten, Menüs) übersetzen, siehe [Grafik-Editor](Grafik-Editor.md) |
 | **AGSTranslate** | `AGSTranslate` | Dasselbe auf der Kommandozeile, z.B. für Skripte |
 
+In den macOS-Downloads sind Translator und Font-Editor Apps mit Programmsymbol
+(`AGS Translation Editor.app`, `AGS Font Editor.app`), die per Doppelklick starten. Die
+Kommandozeile erreicht den Font-Editor dort als
+`"AGS Font Editor.app/Contents/MacOS/AGSFontEditor.App"`.
+
 Starten aus dem Repository (benötigt das .NET SDK):
 
 ```bash
