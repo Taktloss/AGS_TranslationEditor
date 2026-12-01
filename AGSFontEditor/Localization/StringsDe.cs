@@ -728,6 +728,19 @@ namespace AGSFontEditor.Localization
             ["The text is written with a game font in the color above, centered vertically in the selection (or the whole image). It stays editable: select it in the list to change or remove it, or drag it on the image (arrow keys move it by a pixel)."] = "Der Text wird mit einer Schrift des Spiels in der Farbe oben geschrieben, senkrecht zentriert in der Auswahl (oder im ganzen Bild). Er bleibt bearbeitbar: wähle ihn in der Liste aus, um ihn zu ändern oder zu entfernen, oder zieh ihn im Bild an eine andere Stelle (Pfeiltasten verschieben pixelweise).",
             ["Text moved to {0}, {1}."] = "Text nach {0}, {1} verschoben.",
             ["Drag over the image to select an area; drag inside it to move it, Shift+drag for a new one; right click removes the selection."] = "Ziehe über das Bild, um einen Bereich auszuwählen; Ziehen innerhalb verschiebt ihn, Umschalt+Ziehen wählt neu; Rechtsklick hebt die Auswahl auf.",
+            ["Version {0} available"] = "Version {0} verfügbar",
+            ["The update check is turned off (AGSTRANSLATE_NO_UPDATE_CHECK)."] = "Die Update-Prüfung ist abgeschaltet (AGSTRANSLATE_NO_UPDATE_CHECK).",
+            ["This build has no version number (built from the source code); see the releases page."] = "Diese Version hat keine Versionsnummer (aus dem Quellcode gebaut); siehe die Release-Seite.",
+            ["Looking for a new version..."] = "Suche nach einer neuen Version...",
+            ["Version {0} is available (yours: {1}). Click the note in the status bar to open the download page."] = "Version {0} ist verfügbar (deine: {1}). Ein Klick auf den Hinweis in der Statusleiste öffnet die Download-Seite.",
+            ["No newer version found (yours: {0})."] = "Keine neuere Version gefunden (deine: {0}).",
+            ["Check for _Updates"] = "Nach _Updates suchen",
+            ["Opens the download page of the new version"] = "Öffnet die Download-Seite der neuen Version",
+            ["Updates:"] = "Updates:",
+            ["Look for a new version at start"] = "Beim Start nach einer neuen Version suchen",
+            ["Reads the public release list on github.com; nothing about you or your files is sent"] = "Liest die öffentliche Release-Liste auf github.com; über dich oder deine Dateien wird nichts gesendet",
+            ["Version {0}"] = "Version {0}",
+            ["Development build"] = "Entwicklerversion",
         };
     }
 }

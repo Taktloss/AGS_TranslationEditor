@@ -125,6 +125,9 @@
           </MenuItem>
         </MenuItem>
         <MenuItem Header="{l:T '_Help'}">
+          <MenuItem Header="{l:T 'Check for _Updates'}" Command="{Binding CheckForUpdatesCommand}">
+            <MenuItem.Icon><ic:LineIcon Data="{StaticResource I.Refresh}" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem Header="{l:T '_About'}" Name="MenuAbout">
             <MenuItem.Icon><ic:LineIcon Data="{StaticResource I.Info}" /></MenuItem.Icon>
           </MenuItem>
@@ -219,7 +222,7 @@
             BorderBrush="{DynamicResource Th.BorderSubtle}"
             BorderThickness="0,1,0,0"
             Height="26">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,160" Margin="10,0">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,160" Margin="10,0">
 
         <!-- Left: unsaved changes -->
         <Ellipse Grid.Column="0" Width="7" Height="7" Margin="0,0,8,0"
@@ -244,8 +247,14 @@
                 Background="{DynamicResource Th.AccentMuted}" Foreground="{DynamicResource Th.TextStrong}"
                 ToolTip.Tip="{l:T 'Stop the AI service; what is done so far is kept'}" />
 
+        <!-- A newer release: opens the download page -->
+        <Button Grid.Column="3" Name="BtnUpdate" Content="{Binding UpdateText}" IsVisible="{Binding HasUpdate}"
+                FontSize="11" Padding="10,0" Height="20" Margin="0,0,12,0" CornerRadius="10"
+                VerticalAlignment="Center" VerticalContentAlignment="Center" Classes="primary"
+                ToolTip.Tip="{l:T 'Opens the download page of the new version'}" />
+
         <!-- Right: entry count -->
-        <TextBlock Grid.Column="3"
+        <TextBlock Grid.Column="4"
                    Text="{Binding EntriesCountText}"
                    Foreground="{DynamicResource Th.Text}"
                    VerticalAlignment="Center"
@@ -254,7 +263,7 @@
                    Margin="0,0,12,0" />
 
         <!-- Progress -->
-        <ProgressBar Grid.Column="4"
+        <ProgressBar Grid.Column="5"
                      Value="{Binding ProgressValue}"
                      Minimum="0" Maximum="100"
                      Height="6" MinHeight="6" MinWidth="0"

@@ -92,6 +92,12 @@
                         Content="{l:T 'Show speaker and origin of texts'}"
                         ToolTip.Tip="{l:T 'Extracting and updating from the game also save a .context.json file next to the TRS'}" />
             </Grid>
+            <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
+              <TextBlock Text="{l:T 'Updates:'}" />
+              <CheckBox Grid.Column="1" Name="ChkUpdates"
+                        Content="{l:T 'Look for a new version at start'}"
+                        ToolTip.Tip="{l:T 'Reads the public release list on github.com; nothing about you or your files is sent'}" />
+            </Grid>
           </StackPanel>
         </Border>
 

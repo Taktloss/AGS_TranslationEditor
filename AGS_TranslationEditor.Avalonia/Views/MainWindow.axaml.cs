@@ -78,6 +78,8 @@ namespace AGS_TranslationEditor.Views
                 ApplyFontFamily();
                 if (this.FindControl<Grid>("MainContentGrid") is { } grid)
                     grid.RowDefinitions[2].Height = new GridLength(_settings.SplitterPosition, GridUnitType.Pixel);
+                if (_settings.CheckForUpdates)
+                    _ = ViewModel.CheckForUpdatesAsync(manual: false);
             };
         }
 
@@ -145,6 +147,8 @@ namespace AGS_TranslationEditor.Views
             this.FindControl<MenuItem>("MenuSpriteEditor")!.Click += (s, e) => AGSFontEditor.Views.SpriteEditorWindow.Open(this, ViewModel.LastGameFile);
             this.FindControl<MenuItem>("MenuSettings")!.Click += async (s, e) => await ShowSettings();
             this.FindControl<MenuItem>("MenuAbout")!.Click += (s, e) => new AboutDialog().ShowDialog(this);
+            this.FindControl<Button>("BtnUpdate")!.Click += async (s, e) =>
+                await Launcher.LaunchUriAsync(new Uri(ViewModel.Update?.Url ?? AGSTools.UpdateCheck.ReleasesPage));
             AttachSpelling();
 
             // Enter in the search box searches

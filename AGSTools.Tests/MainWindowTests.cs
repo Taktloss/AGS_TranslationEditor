@@ -32,6 +32,8 @@ internal static class TestSettings
         string folder = Path.Combine(Path.GetTempPath(), "agstools-tests-config");
         Directory.CreateDirectory(folder);
         Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", folder);
+        // The window looks for updates at start: never from tests
+        Environment.SetEnvironmentVariable("AGSTRANSLATE_NO_UPDATE_CHECK", "1");
     }
 }
 
