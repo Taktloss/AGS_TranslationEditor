@@ -10,7 +10,8 @@
 # i686-w64-mingw32-gcc (Windows live hook; Fedora: mingw32-gcc),
 # 7z or zip, and gh for --upload. macOS on Apple Silicon only runs signed executables: with
 # rcodesign (cargo install apple-codesign) the osx-arm64 build gets an ad-hoc signature like the
-# workflow's macOS runner gives it; without it the osx-arm64 archive is skipped.
+# workflow's macOS runner gives it; without it the osx-arm64 archive is skipped. The Linux builds are
+# also packed as AppImages if mksquashfs and the AppImage runtimes are there (see scripts/appimage.sh).
 set -euo pipefail
 
 version=${1:-}
@@ -96,14 +97,25 @@ for rid in "${rids[@]}"; do
             tar -czf "$name.tar.gz" "$name"
         fi
     )
+    if [[ $rid == linux-* ]]; then
+        arch=$([[ $rid == linux-x64 ]] && echo x86_64 || echo aarch64)
+        if [[ -f ${APPIMAGE_RUNTIME_DIR:-$HOME/.cache/agstranslate-appimage}/runtime-$arch ]] && command -v mksquashfs >/dev/null; then
+            scripts/appimage.sh "$dir" "$arch" "$out/AGS_TranslationEditor-$version-$arch.AppImage"
+        else
+            echo "Note: no AppImage for $rid (needs mksquashfs and the runtime-$arch, see scripts/appimage.sh)." >&2
+        fi
+    fi
 done
 
 (
     cd "$out"
-    sha256sum ./*.zip ./*.tar.gz | sed 's#  \./#  #' > SHA256SUMS.txt
+    shopt -s nullglob
+    sha256sum ./*.zip ./*.tar.gz ./*.AppImage | sed 's#  \./#  #' > SHA256SUMS.txt
     cat SHA256SUMS.txt
 )
-assets=("$out"/*.zip "$out"/*.tar.gz "$out"/SHA256SUMS.txt)
+shopt -s nullglob
+assets=("$out"/*.zip "$out"/*.tar.gz "$out"/*.AppImage "$out"/SHA256SUMS.txt)
+shopt -u nullglob
 echo "== Archives in $out"
 
 if ! $upload; then
@@ -120,7 +132,7 @@ prerelease=()
 # The notes list only the archives that were built (e.g. no osx-arm64 without rcodesign)
 notes=$out/release-notes.md
 while IFS= read -r line; do
-    if [[ $line =~ \`…-([a-z0-9-]+)\.(zip|tar\.gz)\` ]] && [[ ! -e $out/AGS_TranslationEditor-$version-${BASH_REMATCH[1]}.${BASH_REMATCH[2]} ]]; then
+    if [[ $line =~ \`…-([a-z0-9_-]+)\.(zip|tar\.gz|AppImage)\` ]] && [[ ! -e $out/AGS_TranslationEditor-$version-${BASH_REMATCH[1]}.${BASH_REMATCH[2]} ]]; then
         continue
     fi
     printf '%s\n' "$line"

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Two speech bubbles: the original text and its translation -->
+  <rect width="256" height="256" rx="48" fill="#2B5797"/>
+  <path d="M36 52h116a16 16 0 0 1 16 16v60a16 16 0 0 1-16 16H84l-30 26v-26H36a16 16 0 0 1-16-16V68a16 16 0 0 1 16-16z" fill="#FFFFFF"/>
+  <text x="94" y="122" font-family="DejaVu Sans, Arial, sans-serif" font-size="68" font-weight="bold" text-anchor="middle" fill="#2B5797">A</text>
+  <path d="M220 112H112a16 16 0 0 0-16 16v60a16 16 0 0 0 16 16h64l30 26v-26h14a16 16 0 0 0 16-16v-60a16 16 0 0 0-16-16z" fill="#FFB000"/>
+  <text x="166" y="184" font-family="DejaVu Sans, Arial, sans-serif" font-size="68" font-weight="bold" text-anchor="middle" fill="#1E1E1E">Ä</text>
+</svg>

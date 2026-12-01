@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts the translation editor. A first argument can choose another program of the AppImage:
+#   --cli ...          the command line tool AGSTranslate (e.g. --cli mcp, --cli install ...)
+#   --font-editor ...  the font and image editor on its own
+here="$(dirname "$(readlink -f "$0")")"
+case "${1:-}" in
+    --cli) shift; exec "$here/AGSTranslate" "$@" ;;
+    --font-editor) shift; exec "$here/AGSFontEditor.App" "$@" ;;
+esac
+exec "$here/AGS_TranslationEditor" "$@"
