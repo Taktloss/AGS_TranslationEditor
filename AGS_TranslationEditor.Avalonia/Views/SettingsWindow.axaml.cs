@@ -16,6 +16,9 @@ namespace AGS_TranslationEditor.Views
         private bool _applied;
         private List<string> _dictionaries = new();
 
+        /// <summary>For the XAML loader and the designer; the editor opens it with its settings.</summary>
+        public SettingsWindow() : this(new AppSettings()) { }
+
         public SettingsWindow(AppSettings settings)
         {
             _settings = settings;
