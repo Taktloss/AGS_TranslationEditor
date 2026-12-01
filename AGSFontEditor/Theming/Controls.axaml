@@ -51,22 +51,28 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.vsbtn:pointerover /template/ ContentPresenter, ToggleButton.vsbtn:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.Hover}" />
+        <Setter Property="Background" Value="{DynamicResource Th.ControlHover}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Th.TextStrong}" />
     </Style>
-    <Style Selector="Button.vsbtn:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.Pressed}" />
+    <Style Selector="Button.vsbtn:pressed /template/ ContentPresenter, ToggleButton.vsbtn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Th.ControlPressed}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="Button.vsbtn:disabled /template/ ContentPresenter, ToggleButton.vsbtn:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource Th.TextDim}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Th.TextDisabled}" />
     </Style>
+    <!-- A switched-on toggle is tinted with the accent, so its state reads at a glance -->
     <Style Selector="ToggleButton.vsbtn:checked /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.Hover}" />
+        <Setter Property="Background" Value="{DynamicResource Th.AccentMuted}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Th.TextStrong}" />
     </Style>
     <Style Selector="ToggleButton.vsbtn:checked:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.Pressed}" />
+        <Setter Property="Background" Value="{DynamicResource Th.AccentMuted}" />
+        <Setter Property="Opacity" Value="0.85" />
     </Style>
     <!-- Icon-only toolbar button -->
     <Style Selector="Button.icon">
@@ -100,21 +106,21 @@
         <Setter Property="Foreground" Value="{DynamicResource Th.TextMuted}" />
     </Style>
     <Style Selector="MenuItem ic|LineIcon:disabled">
-        <Setter Property="Foreground" Value="{DynamicResource Th.TextDim}" />
+        <Setter Property="Foreground" Value="{DynamicResource Th.TextDisabled}" />
     </Style>
 
     <!-- Section titles of the side panels -->
     <Style Selector="TextBlock.paneltitle">
         <Setter Property="FontSize"      Value="11" />
         <Setter Property="FontWeight"    Value="SemiBold" />
-        <Setter Property="LetterSpacing" Value="1.2" />
+        <Setter Property="LetterSpacing" Value="0.8" />
         <Setter Property="Foreground"    Value="{DynamicResource Th.TextMuted}" />
     </Style>
 
     <!-- Rounded input field in the toolbar, with an icon in front -->
     <Style Selector="Border.field">
-        <Setter Property="Background"      Value="{DynamicResource Th.Input}" />
-        <Setter Property="BorderBrush"     Value="{DynamicResource Th.BorderSubtle}" />
+        <Setter Property="Background"      Value="{DynamicResource Th.Field}" />
+        <Setter Property="BorderBrush"     Value="{DynamicResource Th.ControlBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius"    Value="6" />
         <Setter Property="Height"          Value="30" />
@@ -123,6 +129,9 @@
     </Style>
     <Style Selector="Border.field:disabled">
         <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Border.field:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource Th.ControlBorderHover}" />
     </Style>
     <Style Selector="Border.field:focus-within">
         <Setter Property="BorderBrush" Value="{DynamicResource Th.Accent}" />
@@ -150,7 +159,7 @@
     <!-- Thin divider between toolbar groups -->
     <Style Selector="Rectangle.divider">
         <Setter Property="Width"  Value="1" />
-        <Setter Property="Height" Value="18" />
+        <Setter Property="Height" Value="16" />
         <Setter Property="Fill"   Value="{DynamicResource Th.Border}" />
         <Setter Property="Margin" Value="8,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -165,39 +174,47 @@
     <Style Selector="ToggleButton.vsbtn:checked ic|LineIcon.live">
         <Setter Property="Foreground" Value="{DynamicResource Th.Error}" />
     </Style>
+    <Style Selector="Button.vsbtn:disabled ic|LineIcon, ToggleButton.vsbtn:disabled ic|LineIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Th.TextDisabled}" />
+    </Style>
     <Style Selector="ic|LineIcon.accent">
         <Setter Property="Foreground" Value="{DynamicResource Th.Accent}" />
     </Style>
     <Style Selector="ic|LineIcon.accent:disabled, ic|LineIcon.live:disabled">
-        <Setter Property="Foreground" Value="{DynamicResource Th.TextDim}" />
+        <Setter Property="Foreground" Value="{DynamicResource Th.TextDisabled}" />
     </Style>
 
     <!-- The main action of a dialog -->
     <Style Selector="Button.primary">
-        <Setter Property="Background" Value="{DynamicResource Th.Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource Th.OnAccent}" />
+        <Setter Property="Background"  Value="{DynamicResource Th.Accent}" />
+        <Setter Property="Foreground"  Value="{DynamicResource Th.OnAccent}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="FontWeight"  Value="SemiBold" />
     </Style>
     <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource Th.OnAccent}" />
-        <Setter Property="Opacity" Value="0.88" />
+        <Setter Property="Background"  Value="{DynamicResource Th.AccentHover}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground"  Value="{DynamicResource Th.OnAccent}" />
     </Style>
     <Style Selector="Button.primary:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource Th.OnAccent}" />
-        <Setter Property="Opacity" Value="0.75" />
+        <Setter Property="Background"  Value="{DynamicResource Th.AccentPressed}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground"  Value="{DynamicResource Th.OnAccent}" />
     </Style>
     <!-- Disabled like any other button: a light accent with light text was unreadable in light themes -->
     <Style Selector="Button.primary:disabled /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Th.Input}" />
-        <Setter Property="Foreground" Value="{DynamicResource Th.TextDim}" />
+        <Setter Property="Background"  Value="{DynamicResource Th.ControlDisabled}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Th.BorderSubtle}" />
+        <Setter Property="Foreground"  Value="{DynamicResource Th.TextDisabled}" />
     </Style>
 
     <!-- A calm hint box with an info icon -->
     <Style Selector="Border.hint">
         <Setter Property="Background"   Value="{DynamicResource Th.InfoBg}" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding"      Value="8,6" />
+        <Setter Property="BorderBrush"  Value="{DynamicResource Th.BorderSubtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding"      Value="10,8" />
     </Style>
     <Style Selector="Border.hint TextBlock">
         <Setter Property="Foreground"   Value="{DynamicResource Th.Text}" />
@@ -229,7 +246,7 @@
     <Style Selector="TextBlock.edlabel">
         <Setter Property="FontSize"      Value="11" />
         <Setter Property="FontWeight"    Value="SemiBold" />
-        <Setter Property="LetterSpacing" Value="1.2" />
+        <Setter Property="LetterSpacing" Value="0.8" />
         <Setter Property="Foreground"    Value="{DynamicResource Th.TextMuted}" />
     </Style>
     <Style Selector="DockPanel:focus-within > Border > TextBlock.edlabel">
@@ -241,5 +258,54 @@
         <Setter Property="Foreground"   Value="{DynamicResource Th.TextMuted}" />
         <Setter Property="FontSize"     Value="11" />
         <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- ═══ Shared window structure ═══ -->
+
+    <!-- Every window, also the message boxes built in code, sits on the theme's background -->
+    <Style Selector=":is(Window)">
+        <Setter Property="Background" Value="{DynamicResource Th.Bg}" />
+        <Setter Property="Foreground" Value="{DynamicResource Th.Text}" />
+    </Style>
+
+    <!-- The toolbar strip at the top of a window -->
+    <Style Selector="Border.toolbar">
+        <Setter Property="Background"      Value="{DynamicResource Th.Panel}" />
+        <Setter Property="BorderBrush"     Value="{DynamicResource Th.BorderSubtle}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding"         Value="10,6" />
+    </Style>
+
+    <!-- The status bar at the bottom of a window -->
+    <Style Selector="Border.statusbar">
+        <Setter Property="Background"      Value="{DynamicResource Th.Panel}" />
+        <Setter Property="BorderBrush"     Value="{DynamicResource Th.BorderSubtle}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Height"          Value="28" />
+    </Style>
+
+    <!-- Head of a side panel: title, summary and the panel's own controls -->
+    <Style Selector="Border.panelhead">
+        <Setter Property="Padding"         Value="14,12" />
+        <Setter Property="BorderBrush"     Value="{DynamicResource Th.BorderSubtle}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+
+    <!-- Splitters are a hairline at rest and show the accent under the mouse -->
+    <Style Selector="GridSplitter">
+        <Setter Property="Background" Value="{DynamicResource Th.BorderSubtle}" />
+    </Style>
+    <Style Selector="GridSplitter:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Th.Accent}" />
+    </Style>
+
+    <!-- List rows: rounded and inset from the edges of the list -->
+    <Style Selector="ListBoxItem">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Margin"       Value="4,1" />
+        <Setter Property="Padding"      Value="10,7" />
+    </Style>
+    <Style Selector="ListBox">
+        <Setter Property="Padding" Value="0,4" />
     </Style>
 </Styles>

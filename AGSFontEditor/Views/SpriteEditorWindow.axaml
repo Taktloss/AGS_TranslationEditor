@@ -26,7 +26,7 @@
   <DockPanel>
 
     <!-- Toolbar -->
-    <Border DockPanel.Dock="Top" Background="{DynamicResource Th.Panel}" BorderBrush="{DynamicResource Th.BorderSubtle}" BorderThickness="0,0,0,1" Padding="8,6">
+    <Border DockPanel.Dock="Top" Classes="toolbar">
       <StackPanel Orientation="Horizontal" Spacing="2">
         <Button Name="BtnOpenGame" Classes="vsbtn" ToolTip.Tip="{l:T 'Load the sprites and room backgrounds of an AGS game (exe, .ags, game28.dta)'}" IsEnabled="{Binding IsIdle}">
           <StackPanel Orientation="Horizontal" Spacing="6">
@@ -71,8 +71,8 @@
     </Border>
 
     <!-- Status bar -->
-    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Th.Panel}" BorderBrush="{DynamicResource Th.BorderSubtle}" BorderThickness="0,1,0,0" Height="26">
-      <Grid ColumnDefinitions="*,Auto" Margin="8,0">
+    <Border DockPanel.Dock="Bottom" Classes="statusbar">
+      <Grid ColumnDefinitions="*,Auto" Margin="12,0">
         <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource Th.TextMuted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         <ProgressBar Grid.Column="1" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" Height="4" />
       </Grid>
@@ -84,9 +84,9 @@
       <DockPanel Background="{DynamicResource Th.Panel}">
         <!-- Sprites and room backgrounds are separate lists; rooms are marked so they are not mistaken for sprites -->
         <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding ListKinds}" SelectedIndex="{Binding ListKind}" IsEnabled="{Binding IsIdle}"
-                  HorizontalAlignment="Stretch" Margin="8,8,8,2" FontSize="12" />
-        <TextBlock DockPanel.Dock="Top" Classes="paneltitle" Text="{Binding ListHeader}" Margin="10,6,10,4" />
-        <StackPanel DockPanel.Dock="Top" Margin="8,0,8,6" Spacing="4">
+                  HorizontalAlignment="Stretch" Margin="10,10,10,4" FontSize="12" />
+        <TextBlock DockPanel.Dock="Top" Classes="paneltitle" Text="{Binding ListHeader}" Margin="14,10,14,6" />
+        <StackPanel DockPanel.Dock="Top" Margin="10,0,10,6" Spacing="6">
           <TextBox Text="{Binding FilterText}" FontSize="12" Watermark="{Binding FilterHint}" />
           <CheckBox IsChecked="{Binding OnlyLarge}" Content="{l:T 'Hide small sprites'}" FontSize="12" IsVisible="{Binding ShowSprites}" />
           <CheckBox IsChecked="{Binding OnlyUsed}" Content="{l:T 'Only GUI and room object images'}" FontSize="12" IsVisible="{Binding ShowSprites}"
@@ -100,12 +100,12 @@
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:SpriteItemViewModel">
               <Grid ColumnDefinitions="52,*" Margin="0,1">
-                <Border Width="48" Height="48" Background="{DynamicResource Th.Input}">
+                <Border Width="48" Height="48" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource Th.Input}">
                   <Image Source="{Binding Thumbnail}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapInterpolationMode="None" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0" Spacing="1">
                   <StackPanel Orientation="Horizontal" Spacing="5">
-                    <Border IsVisible="{Binding IsRoom}" Background="{DynamicResource Th.Info}" CornerRadius="2" Padding="4,0" VerticalAlignment="Center">
+                    <Border IsVisible="{Binding IsRoom}" Background="{DynamicResource Th.Info}" CornerRadius="4" Padding="5,0" VerticalAlignment="Center">
                       <TextBlock Text="{l:T 'ROOM'}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Th.OnAccent}" />
                     </Border>
                     <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource Th.TextBright}" />
@@ -123,13 +123,13 @@
         </ListBox>
       </DockPanel>
 
-      <GridSplitter Grid.Column="1" Background="{DynamicResource Th.Border}" ResizeDirection="Columns" />
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 
       <!-- Image -->
       <DockPanel Grid.Column="2">
-        <Border DockPanel.Dock="Top" Background="{DynamicResource Th.Panel}" Padding="8,4">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Th.Panel}" BorderBrush="{DynamicResource Th.BorderSubtle}" BorderThickness="0,0,0,1" Padding="12,6">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Border IsVisible="{Binding SelectedIsRoom}" Background="{DynamicResource Th.Info}" CornerRadius="2" Padding="5,1" VerticalAlignment="Center">
+            <Border IsVisible="{Binding SelectedIsRoom}" Background="{DynamicResource Th.Info}" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
               <TextBlock Text="{l:T 'ROOM BACKGROUND'}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Th.OnAccent}" />
             </Border>
             <TextBlock Text="{Binding SelectedInfo}" VerticalAlignment="Center" Foreground="{DynamicResource Th.Text}" FontSize="12" />
@@ -147,7 +147,7 @@
             </ComboBox>
           </StackPanel>
         </Border>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectionText}" Classes="muted" Margin="8,4" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectionText}" Classes="muted" Margin="12,6" />
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource Th.Bg}">
           <controls:SpriteCanvas Name="Canvas" Source="{Binding Image}" Zoom="{Binding Zoom}" Selection="{Binding Selection}"
                                  Highlight="{Binding Highlight}" IsHitTestVisible="{Binding !ShowInGame}"
@@ -155,25 +155,25 @@
         </ScrollViewer>
       </DockPanel>
 
-      <GridSplitter Grid.Column="3" Background="{DynamicResource Th.Border}" ResizeDirection="Columns" />
+      <GridSplitter Grid.Column="3" ResizeDirection="Columns" />
 
       <!-- Tools -->
       <ScrollViewer Grid.Column="4" Background="{DynamicResource Th.Panel}">
-        <StackPanel Margin="10" Spacing="8" IsEnabled="{Binding CanEdit}">
+        <StackPanel Margin="14,12" Spacing="8" IsEnabled="{Binding CanEdit}">
           <TextBlock Classes="paneltitle" Text="{l:T 'COLOR'}" />
           <Grid ColumnDefinitions="28,*">
-            <Border Width="22" Height="22" Background="{Binding ColorBrush}" BorderBrush="{DynamicResource Th.BorderStrong}" BorderThickness="1" />
+            <Border Width="22" Height="22" CornerRadius="4" Background="{Binding ColorBrush}" BorderBrush="{DynamicResource Th.BorderStrong}" BorderThickness="1" />
             <TextBox Grid.Column="1" Text="{Binding ColorText}" FontSize="12" Margin="4,0,0,0" />
           </Grid>
           <TextBlock Classes="muted" Text="{l:T 'Ctrl+click on the image picks a color. #RRGGBB, or #AARRGGBB with transparency (#00000000 is fully transparent).'}" />
 
-          <TextBlock Classes="paneltitle" Text="{l:T 'AREA'}" Margin="0,8,0,0" />
+          <TextBlock Classes="paneltitle" Text="{l:T 'AREA'}" Margin="0,12,0,0" />
           <TextBlock Classes="muted" Text="{l:T 'Drag over the image to select an area; drag inside it to move it, Shift+drag for a new one; right click removes the selection.'}" />
           <Button Content="{l:T 'Fill from Surroundings'}" Command="{Binding FillFromSurroundingsCommand}" HorizontalAlignment="Stretch"
                   ToolTip.Tip="{l:T 'Removes the old words: fills the selection from the pixels around it. Works best on plain colors and gradients; select closely around the words.'}" />
           <Button Content="{l:T 'Fill Selection with Color'}" Command="{Binding FillSelectionCommand}" HorizontalAlignment="Stretch" />
 
-          <TextBlock Classes="paneltitle" Text="{l:T 'TEXT'}" Margin="0,8,0,0" />
+          <TextBlock Classes="paneltitle" Text="{l:T 'TEXT'}" Margin="0,12,0,0" />
           <ListBox Name="LayerList" ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}" MaxHeight="120" FontSize="12"
                    IsVisible="{Binding HasLayers}" Background="{DynamicResource Th.Input}">
             <ListBox.ItemTemplate>
@@ -202,7 +202,7 @@
           <ComboBox ItemsSource="{Binding AlignNames}" SelectedIndex="{Binding AlignIndex}" HorizontalAlignment="Stretch" FontSize="12" />
           <Grid ColumnDefinitions="Auto,28,*">
             <CheckBox IsChecked="{Binding UseOutline}" Content="{l:T 'Outline'}" FontSize="12" />
-            <Border Grid.Column="1" Width="22" Height="22" Background="{Binding OutlineBrush}" BorderBrush="{DynamicResource Th.BorderStrong}" BorderThickness="1" Margin="4,0,0,0" />
+            <Border Grid.Column="1" Width="22" Height="22" CornerRadius="4" Background="{Binding OutlineBrush}" BorderBrush="{DynamicResource Th.BorderStrong}" BorderThickness="1" Margin="4,0,0,0" />
             <TextBox Grid.Column="2" Text="{Binding OutlineText}" FontSize="12" Margin="4,0,0,0" IsEnabled="{Binding UseOutline}" />
           </Grid>
           <Button Content="{l:T 'Write Text'}" Command="{Binding DrawTextCommand}" HorizontalAlignment="Stretch" Classes="primary" />
@@ -213,7 +213,7 @@
           </Grid>
           <TextBlock Classes="muted" Text="{l:T 'The text is written with a game font in the color above, centered vertically in the selection (or the whole image). It stays editable: select it in the list to change or remove it, or drag it on the image (arrow keys move it by a pixel).'}" />
 
-          <TextBlock Classes="paneltitle" Text="{l:T 'CHANGES'}" Margin="0,8,0,0" />
+          <TextBlock Classes="paneltitle" Text="{l:T 'CHANGES'}" Margin="0,12,0,0" />
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Button Content="{l:T 'Undo'}" Command="{Binding UndoCommand}" ToolTip.Tip="Ctrl+Z" />
             <Button Content="{l:T 'Back to Original'}" Command="{Binding RevertCommand}" />

@@ -15,13 +15,13 @@
       <Setter Property="Background" Value="{DynamicResource Th.Panel}" />
       <Setter Property="BorderBrush" Value="{DynamicResource Th.BorderSubtle}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="16,12" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="18,14" />
     </Style>
     <Style Selector="TextBlock.section">
       <Setter Property="FontSize" Value="11" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="LetterSpacing" Value="1.2" />
+      <Setter Property="LetterSpacing" Value="0.8" />
       <Setter Property="Foreground" Value="{DynamicResource Th.TextMuted}" />
       <Setter Property="Margin" Value="4,0,0,8" />
     </Style>
@@ -44,7 +44,7 @@
 
     <!-- Buttons, always visible -->
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Th.Panel}"
-            BorderBrush="{DynamicResource Th.BorderSubtle}" BorderThickness="0,1,0,0" Padding="20,12">
+            BorderBrush="{DynamicResource Th.BorderSubtle}" BorderThickness="0,1,0,0" Padding="20,14">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Name="BtnCancel" Content="{l:T 'Cancel'}" MinWidth="96" HorizontalContentAlignment="Center" />
         <Button Name="BtnOK" Content="{l:T 'OK'}" MinWidth="96" HorizontalContentAlignment="Center" Classes="primary" IsDefault="True" />
@@ -52,11 +52,11 @@
     </Border>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="20,16,20,16" Spacing="4">
+      <StackPanel Margin="20,20,20,20" Spacing="4">
 
         <TextBlock Classes="section" Text="{l:T 'EDITOR'}" />
         <Border Classes="card">
-          <StackPanel Spacing="8">
+          <StackPanel Spacing="10">
             <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
               <TextBlock Text="{l:T 'Editor font size:'}" />
               <NumericUpDown Grid.Column="1" Name="NumFontSize" HorizontalAlignment="Left" Width="110"
@@ -101,9 +101,9 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Classes="section" Text="{l:T 'MACHINE TRANSLATION'}" Margin="4,14,0,8" />
+        <TextBlock Classes="section" Text="{l:T 'MACHINE TRANSLATION'}" Margin="4,18,0,8" />
         <Border Classes="card">
-          <StackPanel Spacing="8">
+          <StackPanel Spacing="10">
             <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
               <TextBlock Text="{l:T 'Service:'}" />
               <ComboBox Grid.Column="1" Name="CmbProvider">
@@ -163,9 +163,9 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Classes="section" Text="{l:T 'SPELLING AND GRAMMAR'}" Margin="4,14,0,8" />
+        <TextBlock Classes="section" Text="{l:T 'SPELLING AND GRAMMAR'}" Margin="4,18,0,8" />
         <Border Classes="card">
-          <StackPanel Spacing="8">
+          <StackPanel Spacing="10">
             <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
               <TextBlock Text="{l:T 'Spelling:'}" />
               <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
