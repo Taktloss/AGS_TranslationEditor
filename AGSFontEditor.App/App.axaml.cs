@@ -13,6 +13,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        AGSFontEditor.Theming.AppIcon.Register();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             Loc.SetLanguage(Loc.ReadSavedLanguage());

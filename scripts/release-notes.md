@@ -16,7 +16,8 @@ Each archive contains the translator (`AGS_TranslationEditor`), the font editor
 No .NET installation is needed. The AppImage starts the translator; `--cli` runs `AGSTranslate`
 (e.g. `./AGS_TranslationEditor-…-x86_64.AppImage --cli mcp`) and `--font-editor` the font editor.
 
-**macOS:** the apps are not notarized. After unpacking, remove the download quarantine once:
+**macOS:** the translator and the font editor are apps with icon (`AGS Translation Editor.app`,
+`AGS Font Editor.app`) in the unpacked folder; `AGSTranslate` stays a command line tool. The apps are not notarized. After unpacking, remove the download quarantine once:
 `xattr -dr com.apple.quarantine AGS_TranslationEditor-*`
 
 SHA-256 checksums: `SHA256SUMS.txt`

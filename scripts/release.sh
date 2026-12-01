@@ -84,10 +84,15 @@ for rid in "${rids[@]}"; do
     fi
     # The Windows hook is 32-bit x86; Windows on ARM runs it in emulation with 32-bit games
     if [[ $rid == win-* ]]; then cp AGSLive/win/agslive.dll AGSLive/win/agsinject.exe "$dir/"; fi
+    if [[ $rid == osx-* ]]; then
+        # Double-clickable apps with the program icon; AGSTranslate stays a plain command line tool
+        scripts/macapp.sh "$dir" AGS_TranslationEditor "AGS Translation Editor" io.github.taktloss.agstranslationeditor "${version%%-*}"
+        scripts/macapp.sh "$dir" AGSFontEditor.App "AGS Font Editor" io.github.taktloss.agsfonteditor "${version%%-*}"
+    fi
     if [[ $rid == osx-arm64 ]]; then
-        for exe in AGS_TranslationEditor AGSFontEditor.App AGSTranslate; do
-            rcodesign sign "$dir/$exe"
-        done
+        rcodesign sign "$dir/AGS Translation Editor.app"
+        rcodesign sign "$dir/AGS Font Editor.app"
+        rcodesign sign "$dir/AGSTranslate"
     fi
     (
         cd "$out"

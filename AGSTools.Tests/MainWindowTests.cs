@@ -114,6 +114,24 @@ public class MainWindowTests
     }
 
     [AvaloniaFact]
+    public void Every_window_gets_the_program_icon()
+    {
+        using var main = new Editor(("Hello", ""));
+        var editor = new AGSFontEditor.Views.SpriteEditorWindow();
+        editor.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Assert.Same(AGSFontEditor.Theming.AppIcon.Icon, main.Window.Icon);
+            Assert.Same(AGSFontEditor.Theming.AppIcon.Icon, editor.Icon);
+        }
+        finally
+        {
+            editor.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Without_a_translation_saving_searching_and_translating_are_greyed_out()
     {
         using var editor = new Editor(("Hello", ""));
