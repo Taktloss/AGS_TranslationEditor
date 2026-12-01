@@ -9,7 +9,8 @@ namespace AGSFontEditor.Controls
 {
     /// <summary>
     /// Shows a sprite zoomed by whole pixels on a checkerboard (for transparency). Dragging with the left
-    /// button selects a rectangle; Ctrl+click picks the color of a pixel.
+    /// button selects a rectangle; dragging inside the selection (or the arrow keys, with Shift by 10) moves
+    /// it, Shift+drag always starts a new one; Ctrl+click picks the color of a pixel.
     /// </summary>
     public class SpriteCanvas : Control
     {
@@ -34,9 +35,13 @@ namespace AGSFontEditor.Controls
         private static readonly IPen BorderPen = new Pen(new SolidColorBrush(Color.Parse("#007ACC")), 1);
 
         private PixelPoint? _dragStart;
+        /// <summary>While moving the selection: where the pointer was pressed and the selection then.</summary>
+        private (PixelPoint Pointer, PixelRect Selection)? _moveStart;
+        private Cursor? _moveCursor;
 
         static SpriteCanvas()
         {
+            FocusableProperty.OverrideDefaultValue<SpriteCanvas>(true);
             AffectsRender<SpriteCanvas>(SourceProperty, ZoomProperty, SelectionProperty, HighlightProperty);
             AffectsMeasure<SpriteCanvas>(SourceProperty, ZoomProperty);
         }
@@ -68,6 +73,9 @@ namespace AGSFontEditor.Controls
 
         /// <summary>Raised by Ctrl+click with the pixel position.</summary>
         public event EventHandler<PixelPoint>? ColorPicked;
+
+        /// <summary>Raised when the selection was moved (by dragging or the arrow keys), with where it was before.</summary>
+        public event EventHandler<PixelRect>? SelectionMoved;
 
         private int Scale => Math.Max(1, Zoom);
 
@@ -122,9 +130,16 @@ namespace AGSFontEditor.Controls
             }
             if (!point.Properties.IsLeftButtonPressed)
                 return;
+            Focus();
             if ((e.KeyModifiers & KeyModifiers.Control) != 0)
             {
                 ColorPicked?.Invoke(this, pixel);
+                return;
+            }
+            if (Selection is { } sel && (e.KeyModifiers & KeyModifiers.Shift) == 0 && sel.Contains(pixel))
+            {
+                _moveStart = (pixel, sel);
+                e.Pointer.Capture(this);
                 return;
             }
             _dragStart = pixel;
@@ -135,7 +150,15 @@ namespace AGSFontEditor.Controls
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);
-            if (_dragStart is not { } start || PixelAt(e.GetPosition(this)) is not { } pixel)
+            PixelPoint? at = PixelAt(e.GetPosition(this));
+            Cursor = _moveStart != null || (_dragStart == null && at is { } p && Selection is { } s && s.Contains(p))
+                ? _moveCursor ??= new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+            if (_moveStart is { } move && at is { } to)
+            {
+                Selection = MovedBy(move.Selection, to.X - move.Pointer.X, to.Y - move.Pointer.Y);
+                return;
+            }
+            if (_dragStart is not { } start || at is not { } pixel)
                 return;
             int x0 = Math.Min(start.X, pixel.X), y0 = Math.Min(start.Y, pixel.Y);
             Selection = new PixelRect(x0, y0, Math.Abs(pixel.X - start.X) + 1, Math.Abs(pixel.Y - start.Y) + 1);
@@ -145,7 +168,47 @@ namespace AGSFontEditor.Controls
         {
             base.OnPointerReleased(e);
             _dragStart = null;
+            if (_moveStart is { } move)
+            {
+                _moveStart = null;
+                if (Selection is { } now && now != move.Selection)
+                    SelectionMoved?.Invoke(this, move.Selection);
+            }
             e.Pointer.Capture(null);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (Selection is not { } sel)
+                return;
+            int step = (e.KeyModifiers & KeyModifiers.Shift) != 0 ? 10 : 1;
+            (int dx, int dy) = e.Key switch
+            {
+                Key.Left => (-step, 0),
+                Key.Right => (step, 0),
+                Key.Up => (0, -step),
+                Key.Down => (0, step),
+                _ => (0, 0),
+            };
+            if (dx == 0 && dy == 0)
+                return;
+            PixelRect moved = MovedBy(sel, dx, dy);
+            e.Handled = true;
+            if (moved == sel)
+                return;
+            Selection = moved;
+            SelectionMoved?.Invoke(this, sel);
+        }
+
+        /// <summary>The rectangle moved, kept inside the image.</summary>
+        private PixelRect MovedBy(PixelRect r, int dx, int dy)
+        {
+            if (Source is not { } source)
+                return r;
+            int x = Math.Clamp(r.X + dx, 0, Math.Max(0, source.PixelSize.Width - r.Width));
+            int y = Math.Clamp(r.Y + dy, 0, Math.Max(0, source.PixelSize.Height - r.Height));
+            return new PixelRect(x, y, r.Width, r.Height);
         }
     }
 }

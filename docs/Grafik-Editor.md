@@ -59,8 +59,10 @@ Für kurze Texte (Knöpfe, Überschriften, Schilder) reicht der Editor selbst:
 **Texte bleiben bearbeitbar.** Jeder geschriebene Text liegt als eigene Ebene über dem Bild und
 steht in der Liste über den Textfeldern. Ein Klick darauf lädt Wortlaut, Schrift, Farbe und Bereich
 zurück in die Felder; nach dem Ändern übernimmt *Auf ausgewählten Text anwenden* die neue Fassung,
-*Entfernen* löscht den Text wieder (das Bild darunter kommt zurück). Füllen ändert das Bild
-*unter* den Texten, die Texte bleiben darüber.
+*Entfernen* löscht den Text wieder (das Bild darunter kommt zurück). Zum Verschieben den
+ausgewählten Text im Bild an seinem gestrichelten Rahmen packen und ziehen; die Pfeiltasten
+verschieben ihn pixelweise, mit Umschalt um 10. Umschalt+Ziehen wählt einen neuen Bereich, auch
+innerhalb des alten. Füllen ändert das Bild *unter* den Texten, die Texte bleiben darüber.
 
 Geschrieben wird mit den Schriften des Spiels, Pixel für Pixel wie im Spiel. Haben die
 Originalschriften keine Umlaute, lade mit *Schriftdatei...* deine eingedeutschte `agsfntN.wfn`
@@ -179,7 +181,9 @@ Siehe auch die [Kommandozeilen-Anleitung](CLI.md#sprites--spritepatch--bilder-ex
   Blackwell Legacy, Epiphany und Unavowed geprüft. Im laufenden Blackwell Legacy (AGS 3.6.1) nimmt die
   Engine die losen Dateien im Spielordner vor denen im Spielpaket: ein geänderter Menü-Hintergrund
   (`room22.crm`) und ein geänderter Menüpunkt (Sprite 298 in `acsprset.spr`/`sprindex.dat`) waren
-  zu sehen, und das Spiel lief normal weiter. Ausprobieren ohne den Spielordner zu ändern:
+  zu sehen, und das Spiel lief normal weiter. Ebenso über `AGSTranslate install`: vier mit Texten
+  übersetzte Menüpunkte (auch beim Darüberfahren mit der Maus) und ein Text auf der Hauswand in
+  `room2.crm`. Ausprobieren ohne den Spielordner zu ändern:
   `ags-test.sh -t Deutsch.tra -f patch/acsprset.spr -f patch/sprindex.dat -f patch/room22.crm <Spielordner>`.
 - **Rechte:** Die Sprite-Datei enthält alle Bilder des Spiels, eine Raumdatei den ganzen Raum. Gib
   einen Patch nur weiter, wenn die Rechteinhaber das erlauben.

@@ -165,6 +165,19 @@ public class SpriteTextLayerTests
         Assert.Single(vm.Layers);
         Assert.Equal(new PixelArea(0, 1, 1, 1), vm.Layers[0].Area);
 
+        // Dragging the selection on the image moves the selected text with it; undo moves it back
+        vm.Selection = new Avalonia.PixelRect(2, 0, 1, 1);
+        vm.SelectionMoved(new Avalonia.PixelRect(0, 1, 1, 1));
+        Assert.Equal(new PixelArea(2, 0, 1, 1), vm.Layers[0].Area);
+        Assert.Equal(Green, vm.Shown![2, 0]);
+        vm.Undo();
+        Assert.Equal(new PixelArea(0, 1, 1, 1), vm.Layers[0].Area);
+        // A selection that is not the text's area moves nothing
+        vm.SelectedLayer = vm.Layers[0];
+        vm.Selection = new Avalonia.PixelRect(1, 1, 1, 1);
+        vm.SelectionMoved(new Avalonia.PixelRect(1, 0, 1, 1));
+        Assert.Equal(new PixelArea(0, 1, 1, 1), vm.Layers[0].Area);
+
         vm.ListKind = 2;
         Assert.Single(vm.Items);
 

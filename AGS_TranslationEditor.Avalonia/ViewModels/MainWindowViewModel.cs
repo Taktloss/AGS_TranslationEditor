@@ -16,6 +16,42 @@ namespace AGS_TranslationEditor.ViewModels
 {
     public partial class MainWindowViewModel : ViewModelBase
     {
+        /// <summary>A newer release found on GitHub; shown in the status bar.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasUpdate))]
+        [NotifyPropertyChangedFor(nameof(UpdateText))]
+        private UpdateInfo? _update;
+
+        public bool HasUpdate => Update != null;
+        public string UpdateText => Update is { } u ? Loc.F("Version {0} available", u.Version.ToString(3)) : "";
+
+        /// <summary>Looks for a newer release: quietly at start, with a message when chosen in the Help menu.</summary>
+        public async Task CheckForUpdatesAsync(bool manual)
+        {
+            if (!UpdateCheck.Allowed)
+            {
+                if (manual)
+                    FileStatusText = Loc.T("The update check is turned off (AGSTRANSLATE_NO_UPDATE_CHECK).");
+                return;
+            }
+            if (UpdateCheck.CurrentVersion is not { } current)
+            {
+                if (manual)
+                    FileStatusText = Loc.T("This build has no version number (built from the source code); see the releases page.");
+                return;
+            }
+            if (manual)
+                FileStatusText = Loc.T("Looking for a new version...");
+            Update = await UpdateCheck.FindNewerAsync(current);
+            if (manual)
+                FileStatusText = Update is { } u
+                    ? Loc.F("Version {0} is available (yours: {1}). Click the note in the status bar to open the download page.", u.Version.ToString(3), current.ToString(3))
+                    : Loc.F("No newer version found (yours: {0}).", current.ToString(3));
+        }
+
+        [RelayCommand]
+        private Task CheckForUpdates() => CheckForUpdatesAsync(manual: true);
+
         [ObservableProperty]
         private ObservableCollection<TranslationEntry> _entries = new();
 

@@ -38,6 +38,9 @@ namespace AGS_TranslationEditor.Models
         /// <summary>Hunspell dictionary for the spell check: "" = the one for the target language, "off", or a name like "de_DE".</summary>
         public string SpellDictionary { get; set; } = "";
 
+        /// <summary>Asks GitHub at start whether there is a newer release (only the public release list is read).</summary>
+        public bool CheckForUpdates { get; set; } = true;
+
         /// <summary>LanguageTool server for the grammar check; empty = not used.</summary>
         public string LanguageToolUrl { get; set; } = "";
 

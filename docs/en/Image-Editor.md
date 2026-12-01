@@ -57,8 +57,10 @@ For short texts (buttons, headings, signs) the editor itself is enough:
 **Texts stay editable.** Every text you write is a layer of its own on top of the picture and is
 listed above the text fields. Clicking it loads its wording, font, color and area back into the
 fields; after changing them, *Apply to Selected Text* takes the new version, and *Remove* deletes
-the text (the picture under it comes back). Filling changes the picture *under* the texts; the
-texts stay on top.
+the text (the picture under it comes back). To move the selected text, grab it by its dashed frame
+on the picture and drag it; the arrow keys move it by a pixel, with Shift by 10. Shift+drag selects
+a new area, also inside the old one. Filling changes the picture *under* the texts; the texts stay
+on top.
 
 The text is drawn with the game's fonts, pixel for pixel as in the game. If the original fonts lack
 characters of your language, load your own `agsfntN.wfn` or `.ttf` with *Font File...*. The status
@@ -174,7 +176,8 @@ See also the [command line guide](CLI.md#sprites--spritepatch--export-and-patch-
   Epiphany and Unavowed. In the running Blackwell Legacy (AGS 3.6.1) the engine takes the loose files
   in the game folder over those in the game package: a changed menu background (`room22.crm`) and a
   changed menu item (sprite 298 in `acsprset.spr`/`sprindex.dat`) were shown, and the game ran on
-  normally. To try it without changing the game folder:
+  normally. The same through `AGSTranslate install`: four menu items translated with texts (also
+  their mouse-over state) and a text on the house wall in `room2.crm`. To try it without changing the game folder:
   `ags-test.sh -t German.tra -f patch/acsprset.spr -f patch/sprindex.dat -f patch/room22.crm <game folder>`.
 - **Rights:** the sprite file holds all pictures of the game, a room file the whole room. Only pass
   a patch on if the rights holders allow it.

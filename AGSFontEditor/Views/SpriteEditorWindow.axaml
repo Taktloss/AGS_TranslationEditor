@@ -168,13 +168,13 @@
           <TextBlock Classes="muted" Text="{l:T 'Ctrl+click on the image picks a color. #RRGGBB, or #AARRGGBB with transparency (#00000000 is fully transparent).'}" />
 
           <TextBlock Classes="paneltitle" Text="{l:T 'AREA'}" Margin="0,8,0,0" />
-          <TextBlock Classes="muted" Text="{l:T 'Drag over the image to select an area; right click removes the selection.'}" />
+          <TextBlock Classes="muted" Text="{l:T 'Drag over the image to select an area; drag inside it to move it, Shift+drag for a new one; right click removes the selection.'}" />
           <Button Content="{l:T 'Fill from Surroundings'}" Command="{Binding FillFromSurroundingsCommand}" HorizontalAlignment="Stretch"
                   ToolTip.Tip="{l:T 'Removes the old words: fills the selection from the pixels around it. Works best on plain colors and gradients; select closely around the words.'}" />
           <Button Content="{l:T 'Fill Selection with Color'}" Command="{Binding FillSelectionCommand}" HorizontalAlignment="Stretch" />
 
           <TextBlock Classes="paneltitle" Text="{l:T 'TEXT'}" Margin="0,8,0,0" />
-          <ListBox ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}" MaxHeight="120" FontSize="12"
+          <ListBox Name="LayerList" ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}" MaxHeight="120" FontSize="12"
                    IsVisible="{Binding HasLayers}" Background="{DynamicResource Th.Input}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="r:TextLayer">
@@ -202,7 +202,7 @@
                     ToolTip.Tip="{l:T 'Changes the text selected in the list to the wording, font, color and area set now'}" />
             <Button Grid.Column="2" Content="{l:T 'Remove'}" Command="{Binding DeleteLayerCommand}" />
           </Grid>
-          <TextBlock Classes="muted" Text="{l:T 'The text is written with a game font in the color above, centered vertically in the selection (or the whole image). It stays editable: select it in the list to change or remove it.'}" />
+          <TextBlock Classes="muted" Text="{l:T 'The text is written with a game font in the color above, centered vertically in the selection (or the whole image). It stays editable: select it in the list to change or remove it, or drag it on the image (arrow keys move it by a pixel).'}" />
 
           <TextBlock Classes="paneltitle" Text="{l:T 'CHANGES'}" Margin="0,8,0,0" />
           <StackPanel Orientation="Horizontal" Spacing="6">
