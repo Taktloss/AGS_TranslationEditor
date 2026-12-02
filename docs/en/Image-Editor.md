@@ -99,7 +99,8 @@ example), you can build a WFN font from it so the translation looks the same:
 3. Click **Font from Image...** and create a new `.wfn` file (not in the game folder). The letters
    N, e, w, G, a, m are cut out of the original image and shown in the *Check the Letters* window:
    correct a letter that got the wrong name in the field below it, untick one that is cut badly. A
-   letter that is there twice (the second e) is ticked once; tick the nicer one. **Save** lines them
+   letter that is there twice (the second e) is ticked once; tick the nicer one. Letters that touched in the image have a colored frame: if the
+   guessed split is off, **◂ ▸** between them moves the border a pixel at a time. **Save** lines them
    up and saves them with the word gap; the font is then selected to write with.
 4. Do the same with other images in the same lettering ("Load Game", "Options" …) and click
    **Font from Image...** again. With your font selected, the editor asks whether to add the letters;
