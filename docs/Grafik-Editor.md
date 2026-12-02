@@ -101,8 +101,11 @@ die Menü-Buttons), lässt sich daraus eine WFN-Schrift bauen, mit der die Über
 1. Die Wörter im Bild eng auswählen, z.B. „New Game“ – nur die Wörter, möglichst ohne Verzierungen.
 2. Ins Feld *Ursprüngliche Wörter* genau das eintippen, was dort steht (`New Game`).
 3. **Schrift aus Bild...** klicken und eine neue `.wfn`-Datei anlegen (nicht im Spielordner). Die
-   Buchstaben N, e, w, G, a, m werden aus dem Originalbild ausgeschnitten, gleich ausgerichtet und
-   samt Wortabstand gespeichert; die Schrift ist danach zum Schreiben ausgewählt.
+   Buchstaben N, e, w, G, a, m werden aus dem Originalbild ausgeschnitten und im Fenster
+   *Buchstaben prüfen* gezeigt: Einen falsch zugeordneten Buchstaben im Feld darunter berichtigen,
+   bei einem schlecht ausgeschnittenen den Haken wegnehmen. Kommt ein Buchstabe doppelt vor (das zweite e), ist nur
+   der erste angehakt – den schöneren anhaken. **Speichern** richtet sie gleich aus und speichert sie
+   samt Wortabstand; die Schrift ist danach zum Schreiben ausgewählt.
 4. Weitere Bilder mit derselben Schrift genauso auswählen („Load Game“, „Options“ …) und wieder
    **Schrift aus Bild...** klicken. Ist die eigene Schrift ausgewählt, fragt der Editor, ob die
    Buchstaben hinzugefügt werden sollen; sie werden an der Grundlinie der vorhandenen ausgerichtet.

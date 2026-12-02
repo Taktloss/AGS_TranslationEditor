@@ -48,14 +48,14 @@ public class GlyphCutterTests
     private static int? Latin(string s) => s.Length == 1 && s[0] < 256 ? s[0] : null;
 
     [Fact]
-    public void Cuts_each_letter_once_with_spacing_space_and_baseline()
+    public void Cuts_each_letter_with_spacing_space_and_baseline()
     {
         SpriteImage image = Write("New Game");
         image[1, 1] = Soft; // a faint pixel of anti-aliasing or noise is background
 
         var cut = GlyphCutter.Cut(image, new PixelArea(0, 0, 60, 12), "New Game")!;
 
-        Assert.Equal(new[] { "N", "e", "w", "G", "a", "m" }, cut.Glyphs.Select(g => g.Text));
+        Assert.Equal(new[] { "N", "e", "w", "G", "a", "m", "e" }, cut.Glyphs.Select(g => g.Text));
         Assert.Equal((0, 0), (cut.Split, cut.NotFound));
         Assert.Equal(3, cut.Space);
         // From the top of N/G (row 0) to the bottom of the letters (row 5): the empty descender row is not ink
@@ -198,5 +198,29 @@ public class GlyphCutterTests
         WfnFont read = WfnFont.Read(shaded);
         Assert.True(read.IsShaded);
         Assert.Equal(4, read.GetGlyph('N')!.BitsPerPixel);
+
+        // The check window: a wrongly named letter is renamed, a badly cut one left out
+        vm.Selection = new Avalonia.PixelRect(0, 0, 60, 12);
+        vm.OriginalText = "New Game";
+        var cut = vm.CutSelection(root.File("checked.wfn"), addToFile: false)!;
+        var window = new AGSFontEditor.Views.GlyphPreviewWindow(cut, vm.SelectionBitmap(2));
+        Assert.Equal(cut.Glyphs.Count, window.Rows.Count);
+        Assert.Equal("e", window.Rows[6].Text.Text);
+        Assert.False(window.Rows[6].Use.IsChecked); // the second e waits to be picked
+        Assert.False(window.Note.IsVisible);
+        window.Rows[6].Use.IsChecked = true;
+        Assert.Contains("more than once", window.Note.Text);
+        Assert.True(window.Note.IsVisible);
+        window.Rows[1].Use.IsChecked = false;  // the first e
+        Assert.False(window.Note.IsVisible);
+        window.Rows[2].Use.IsChecked = false;  // w
+        window.Rows[3].Text.Text = "Q";        // G
+        var kept = window.PreviewResult();
+        Assert.Equal("NQame", string.Concat(kept.Glyphs.Select(g => g.Text)));
+        Assert.True(vm.SaveCut(root.File("checked.wfn"), addToFile: false, kept), vm.StatusText);
+        WfnFont checkedFont = WfnFont.Read(root.File("checked.wfn"));
+        Assert.True(checkedFont.HasGlyph('Q'));
+        Assert.False(checkedFont.HasGlyph('w'));
+        Assert.False(checkedFont.HasGlyph('G'));
     }
 }

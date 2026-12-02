@@ -126,10 +126,23 @@ namespace AGSFontEditor.Views
                     return;
                 }
                 // A new font replaces whatever file had the name before
-                ViewModel.FontFromSelection(path, addToFile: false);
+                await CutAndSave(path, addToFile: false);
                 return;
             }
-            ViewModel.FontFromSelection(path, addToFile: true);
+            await CutAndSave(path, addToFile: true);
+        }
+
+        /// <summary>Cuts the letters, lets the user check them and saves the ones kept.</summary>
+        private async Task CutAndSave(string path, bool addToFile)
+        {
+            if (ViewModel.CutSelection(path, addToFile) is not { } cut)
+                return;
+            int scale = Math.Clamp(56 / Math.Max(1, cut.Height), 1, 6);
+            var preview = new GlyphPreviewWindow(cut, ViewModel.SelectionBitmap(scale));
+            if (await preview.ShowAsync(this) is { } kept)
+                ViewModel.SaveCut(path, addToFile, kept);
+            else
+                ViewModel.StatusText = Loc.T("The font was not saved.");
         }
 
         /// <summary>Opens the selected font file in the font editor; when that closes, the font is read again.</summary>

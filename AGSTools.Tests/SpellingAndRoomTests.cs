@@ -209,6 +209,34 @@ public class SpellingAndRoomTests
         Assert.Contains("language=de-DE", sent);
     }
 
+    private sealed class VariantHandler : HttpMessageHandler
+    {
+        public readonly List<string> Languages = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            string sent = WebUtility.UrlDecode(await request.Content!.ReadAsStringAsync(cancellationToken));
+            string language = sent.Split('&').First(p => p.StartsWith("language=")).Substring(9);
+            Languages.Add(language);
+            // The answer of the public server to a variant it does not have
+            return language == "de-BE"
+                ? new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("Error: 'de-BE' is not a language code known to LanguageTool. Supported language codes are: ar, de-DE, ...") }
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"matches":[]}""") };
+        }
+    }
+
+    [Fact]
+    public async Task LanguageTool_checks_a_variant_it_does_not_know_as_the_main_one()
+    {
+        // A de_BE dictionary gives "de-BE"; the server only has de-DE, de-AT, de-CH
+        var handler = new VariantHandler();
+        var client = new LanguageToolClient("http://localhost:8081", handler);
+        await client.CheckAsync(new[] { "Das ist gut." }, "de-BE", _ => { });
+        Assert.Equal(new[] { "de-BE", "de-DE" }, handler.Languages);
+        Assert.Equal("en-US", LanguageToolClient.MainVariant("en_HK"));
+        Assert.Null(LanguageToolClient.MainVariant("auto"));
+    }
+
     [Fact]
     public async Task LanguageTool_matches_that_touch_markup_are_dropped()
     {

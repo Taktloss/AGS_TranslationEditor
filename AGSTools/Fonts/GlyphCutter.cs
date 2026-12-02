@@ -115,8 +115,6 @@ namespace AGSTools
                         }
                 if (!Descenders.Contains(letters[i]) && glyphBottom >= 0)
                     bottoms.Add(glyphBottom);
-                if (glyphs.Any(g => g.Text == letters[i]))
-                    continue;
                 glyphs.Add(new CutGlyph(letters[i], glyph));
             }
             int baseline = bottoms.Count > 0 ? Mode(bottoms) : height - 1;
@@ -270,7 +268,8 @@ namespace AGSTools
             var set = new List<int>();
             foreach (CutGlyph g in cut.Glyphs)
             {
-                if (code(g.Text) is not int c)
+                // A letter that is in the words more than once is taken from where it comes first
+                if (code(g.Text) is not int c || set.Contains(c))
                     continue;
                 font.SetGlyph(c, Shift(g.Glyph, offset));
                 set.Add(c);
