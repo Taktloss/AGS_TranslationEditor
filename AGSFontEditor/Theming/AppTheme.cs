@@ -45,6 +45,13 @@ namespace AGSFontEditor.Theming
         /// <summary>Rows of lists under the mouse: quieter than <see cref="Hover"/>, which marks toolbar buttons.</summary>
         public string ListHover => AppTheme.Mix(Panel, Text, IsDark ? 0.07 : 0.06);
         public string SelectionHover => AppTheme.Mix(Selection, Text, 0.07);
+        /// <summary>
+        /// <see cref="Warning"/> for text: as it is where it reads well, else darkened (light themes) or lightened
+        /// towards the text color until it has a contrast of 4.5:1 on the panels (WCAG for normal text).
+        /// </summary>
+        public string WarningText => AppTheme.Readable(Warning, Panel, Text);
+        /// <summary><see cref="Error"/> for text, made readable like <see cref="WarningText"/>.</summary>
+        public string ErrorText => AppTheme.Readable(Error, Panel, Text);
     }
 
     /// <summary>
@@ -295,6 +302,38 @@ namespace AGSFontEditor.Theming
         }
 
         /// <summary>Color between <paramref name="from"/> (0) and <paramref name="to"/> (1), as #RRGGBB.</summary>
+        /// <summary>
+        /// <paramref name="color"/>, moved towards <paramref name="text"/> in small steps until it has a contrast of
+        /// at least 4.5:1 against <paramref name="background"/>.
+        /// </summary>
+        public static string Readable(string color, string background, string text)
+        {
+            for (double amount = 0; amount < 1; amount += 0.05)
+            {
+                string c = Mix(color, text, amount);
+                if (Contrast(c, background) >= 4.5)
+                    return c;
+            }
+            return Mix(color, text, 1);
+        }
+
+        /// <summary>The WCAG contrast ratio of two colors (1 to 21).</summary>
+        public static double Contrast(string a, string b)
+        {
+            static double Luminance(string hex)
+            {
+                Color c = Color.Parse(hex);
+                static double Channel(byte v)
+                {
+                    double x = v / 255.0;
+                    return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4);
+                }
+                return 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+            }
+            double la = Luminance(a), lb = Luminance(b);
+            return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+        }
+
         public static string Mix(string from, string to, double amount)
         {
             Color a = Color.Parse(from), b = Color.Parse(to);
