@@ -10,6 +10,10 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 
 [assembly: AvaloniaTestApplication(typeof(AGSTools.Tests.HeadlessApp))]
+// One test class at a time: classes running beside the headless Avalonia session could touch Avalonia while the
+// session sets up its fonts, which now and then failed a window test ("fonts:SystemFonts" not found). The whole
+// run takes about a second anyway.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace AGSTools.Tests;
 

@@ -101,7 +101,7 @@
               <StackPanel Spacing="2" Margin="0,2">
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Th.TextBright}" />
                 <TextBlock Text="{Binding Details}" Classes="muted" />
-                <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Th.Error}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Th.ErrorText}" FontSize="11" TextWrapping="Wrap" />
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
@@ -169,7 +169,7 @@
               </StackPanel>
             </StackPanel>
           </Grid>
-          <TextBlock DockPanel.Dock="Top" Text="{Binding MissingText}" Foreground="{DynamicResource Th.Warning}" FontSize="12" Margin="12,0,12,6" TextWrapping="Wrap" />
+          <TextBlock DockPanel.Dock="Top" Text="{Binding MissingText}" Foreground="{DynamicResource Th.WarningText}" FontSize="12" Margin="12,0,12,6" TextWrapping="Wrap" />
           <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="12,0,12,10">
             <Image Source="{Binding PreviewImage}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top"
                    RenderOptions.BitmapInterpolationMode="None" />
@@ -185,7 +185,7 @@
           <TextBlock Classes="paneltitle" Text="{l:T 'GLYPH EDITOR'}" />
           <TextBlock Text="{Binding EditTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Th.TextBright}" />
           <TextBlock Text="{Binding EditHint}" Classes="muted" IsVisible="{Binding EditHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <TextBlock Text="{Binding EditMessage}" Foreground="{DynamicResource Th.Warning}" FontSize="12" TextWrapping="Wrap"
+          <TextBlock Text="{Binding EditMessage}" Foreground="{DynamicResource Th.WarningText}" FontSize="12" TextWrapping="Wrap"
                      IsVisible="{Binding EditMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
           <StackPanel Spacing="4" IsVisible="{Binding IsTtf}">

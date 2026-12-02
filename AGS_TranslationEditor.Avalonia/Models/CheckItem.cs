@@ -45,8 +45,8 @@ namespace AGS_TranslationEditor.Models
 
         public Avalonia.Media.IBrush Color => AGSFontEditor.Theming.AppTheme.Brush(Issue.Severity switch
         {
-            CheckSeverity.Error => "Error",
-            CheckSeverity.Warning => "Warning",
+            CheckSeverity.Error => "ErrorText",
+            CheckSeverity.Warning => "WarningText",
             _ => "Info",
         });
     }

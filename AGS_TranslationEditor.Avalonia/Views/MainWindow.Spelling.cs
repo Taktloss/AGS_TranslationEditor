@@ -117,7 +117,7 @@ namespace AGS_TranslationEditor.Views
             var button = new Button
             {
                 Content = new TextBlock { Text = error.Word, TextDecorations = TextDecorations.Underline },
-                Foreground = AppTheme.Brush("Error"),
+                Foreground = AppTheme.Brush("ErrorText"),
                 Background = Brushes.Transparent,
                 Padding = new Avalonia.Thickness(5, 1),
                 Margin = new Avalonia.Thickness(0, 0, 4, 0),

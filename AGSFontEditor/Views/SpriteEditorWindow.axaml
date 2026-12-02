@@ -115,7 +115,7 @@
                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UsesTip}" />
                   <TextBlock Text="{Binding TextsText}" IsVisible="{Binding HasTexts}" FontSize="11" Foreground="{DynamicResource Th.Text}"
                              TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TextsText}" />
-                  <TextBlock Text="{l:T 'changed'}" IsVisible="{Binding IsChanged}" Foreground="{DynamicResource Th.Warning}" FontSize="11" />
+                  <TextBlock Text="{l:T 'changed'}" IsVisible="{Binding IsChanged}" Foreground="{DynamicResource Th.WarningText}" FontSize="11" />
                 </StackPanel>
               </Grid>
             </DataTemplate>
@@ -182,12 +182,12 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <TextBox Text="{Binding OriginalText}" FontSize="12" Watermark="{l:T 'Original words (for the overview)'}" />
-            <Button Name="BtnFontFromImage" Grid.Column="1" Content="{l:T 'Font from Image...'}" Margin="4,0,0,0" FontSize="12"
+          <TextBox Text="{Binding OriginalText}" FontSize="12" Watermark="{l:T 'Original words (for the overview)'}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <Button Name="BtnFontFromImage" Content="{l:T 'Font from Image...'}" HorizontalAlignment="Stretch" FontSize="12"
                     IsEnabled="{Binding CanEdit}"
-                    ToolTip.Tip="{l:T 'Rebuilds the lettering of the image as a WFN font: select the words in the image, type them into the field on the left exactly as they appear, then click. The letters are cut out of the original image into a new font file or added to the selected one; cut more letters from other images and draw the rest in the font editor.'}" />
-            <CheckBox Grid.Column="2" IsChecked="{Binding CutShaded}" Content="{l:T 'Shaded'}" Margin="6,0,0,0" FontSize="12"
+                    ToolTip.Tip="{l:T 'Rebuilds the lettering of the image as a WFN font: select the words in the image, type them into the field above exactly as they appear, then click. The letters are cut out of the original image into a new font file or added to the selected one; cut more letters from other images and draw the rest in the font editor.'}" />
+            <CheckBox Grid.Column="1" IsChecked="{Binding CutShaded}" Content="{l:T 'Shaded'}" Margin="8,0,0,0" FontSize="12"
                       ToolTip.Tip="{l:T 'Font from Image keeps the light and dark parts of the letters (shaded WFN font with 16 shades). The game never loads this font, the texts are drawn into the images, so this works with every AGS version.'}" />
           </Grid>
           <TextBox Text="{Binding TextToDraw}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" FontSize="12"
