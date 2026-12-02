@@ -16,12 +16,73 @@ namespace AGSTools
         /// <param name="Glyph">Its pixels from the top of the line, with the letter spacing on the right.</param>
         public sealed record CutGlyph(string Text, WfnGlyph Glyph);
 
-        /// <param name="Glyphs">The letters in text order; a letter that appears twice is cut once.</param>
+        /// <param name="Glyphs">The letters in text order; a letter that appears twice is there twice.</param>
         /// <param name="Space">Width of the gap between words, if the text has more than one word.</param>
         /// <param name="Baseline">Row (from the top of the line) on which letters without descenders stand.</param>
         /// <param name="Split">Letters that touched their neighbor and were split (worth a look).</param>
         /// <param name="NotFound">Letters of the text there were too few shapes in the image for.</param>
-        public sealed record CutResult(IReadOnlyList<CutGlyph> Glyphs, int? Space, int Height, int Baseline, int Split, int NotFound);
+        public sealed record CutResult(IReadOnlyList<CutGlyph> Glyphs, int? Space, int Height, int Baseline, int Split, int NotFound)
+        {
+            internal CutSource? Source { get; init; }
+
+            /// <summary>The image columns (within the area) each glyph was cut from.</summary>
+            internal IReadOnlyList<(int Start, int End)> Columns { get; init; } = Array.Empty<(int, int)>();
+
+            /// <summary>Indexes of the letters that were split from the next one.</summary>
+            internal IReadOnlySet<int> SplitAfter { get; init; } = new HashSet<int>();
+
+            /// <summary>
+            /// True if letter <paramref name="index"/> and the next one were one shape in the image and split by
+            /// guessing; their border can then be moved with <see cref="MoveBorder"/>.
+            /// </summary>
+            public bool CanMoveBorder(int index) =>
+                Source != null && index >= 0 && index + 1 < Columns.Count && index + 1 < Glyphs.Count
+                && SplitAfter.Contains(index);
+
+            /// <summary>
+            /// Moves the border between letter <paramref name="index"/> and the next by <paramref name="delta"/>
+            /// columns (negative: to the left) and cuts both again; null if a letter would be left empty.
+            /// </summary>
+            public CutResult? MoveBorder(int index, int delta)
+            {
+                if (!CanMoveBorder(index) || Source is not { } src)
+                    return null;
+                var (s1, e1) = Columns[index];
+                var (s2, e2) = Columns[index + 1];
+                e1 += delta;
+                s2 += delta;
+                if (e1 < s1 || s2 > e2)
+                    return null;
+                var columns = Columns.ToList();
+                columns[index] = (s1, e1);
+                columns[index + 1] = (s2, e2);
+                var glyphs = Glyphs.ToList();
+                glyphs[index] = glyphs[index] with { Glyph = src.Build(s1, e1) };
+                glyphs[index + 1] = glyphs[index + 1] with { Glyph = src.Build(s2, e2) };
+                return this with { Glyphs = glyphs, Columns = columns };
+            }
+        }
+
+        /// <summary>The ink of the cut area, kept so letters can be cut again with other borders.</summary>
+        internal sealed class CutSource(bool[,] ink, int[,] shades, int top, int height, int spacing, bool shaded)
+        {
+            public WfnGlyph Build(int start, int end) => Build(start, end, out _);
+
+            /// <param name="bottom">The lowest row with ink, -1 if none.</param>
+            public WfnGlyph Build(int start, int end, out int bottom)
+            {
+                bottom = -1;
+                var glyph = new WfnGlyph(end - start + 1 + spacing, height, null, shaded ? 4 : 1);
+                for (int y = 0; y < height; y++)
+                    for (int x = start; x <= end; x++)
+                        if (ink[x, top + y])
+                        {
+                            glyph.SetShade(x - start, y, shaded ? shades[x, top + y] : 1);
+                            bottom = Math.Max(bottom, y);
+                        }
+                return glyph;
+            }
+        }
 
         private const string Descenders = "gjpqyQ,;";
 
@@ -78,7 +139,8 @@ namespace AGSTools
                 return null;
 
             int splits;
-            (runs, splits) = Assign(runs, letters, ink, h);
+            HashSet<int> splitAfter;
+            (runs, splits, splitAfter) = Assign(runs, letters, ink, h);
 
             // Rows of the line: from the highest to the lowest ink
             int top = h, bottom = -1;
@@ -99,26 +161,25 @@ namespace AGSTools
             int spacing = letterGaps.Count > 0 ? Math.Max(1, Median(letterGaps)) : Math.Max(1, height / 8);
             int? space = wordGaps.Count > 0 ? Math.Max(1, Median(wordGaps) - spacing) : null;
 
+            var source = new CutSource(ink, shades, top, height, spacing, shaded);
             var glyphs = new List<CutGlyph>();
             var bottoms = new List<int>();
-            for (int i = 0; i < Math.Min(runs.Count, letters.Count); i++)
+            int count = Math.Min(runs.Count, letters.Count);
+            for (int i = 0; i < count; i++)
             {
                 var (start, end) = runs[i];
-                int glyphBottom = -1;
-                var glyph = new WfnGlyph(end - start + 1 + spacing, height, null, shaded ? 4 : 1);
-                for (int y = 0; y < height; y++)
-                    for (int x = start; x <= end; x++)
-                        if (ink[x, top + y])
-                        {
-                            glyph.SetShade(x - start, y, shaded ? shades[x, top + y] : 1);
-                            glyphBottom = Math.Max(glyphBottom, y);
-                        }
+                WfnGlyph glyph = source.Build(start, end, out int glyphBottom);
                 if (!Descenders.Contains(letters[i]) && glyphBottom >= 0)
                     bottoms.Add(glyphBottom);
                 glyphs.Add(new CutGlyph(letters[i], glyph));
             }
             int baseline = bottoms.Count > 0 ? Mode(bottoms) : height - 1;
-            return new CutResult(glyphs, space, height, baseline, splits, Math.Max(0, letters.Count - runs.Count));
+            return new CutResult(glyphs, space, height, baseline, splits, Math.Max(0, letters.Count - runs.Count))
+            {
+                Source = source,
+                Columns = runs.Take(count).ToList(),
+                SplitAfter = splitAfter,
+            };
         }
 
         /// <summary>Rough width of a letter compared to an average one, to tell which pieces hold which letters.</summary>
@@ -136,7 +197,7 @@ namespace AGSTools
         /// so the widths fit the letters best, so a touching "Lo" is split and not the wide "m" next to it.
         /// </summary>
         /// <returns>One column range per letter (fewer if the letters cannot all be placed) and how many splits.</returns>
-        private static (List<(int Start, int End)> Runs, int Splits) Assign(List<(int Start, int End)> runs, List<string> letters, bool[,] ink, int h)
+        private static (List<(int Start, int End)> Runs, int Splits, HashSet<int> SplitAfter) Assign(List<(int Start, int End)> runs, List<string> letters, bool[,] ink, int h)
         {
             const int MaxJoin = 4, MaxSplit = 12;
             int n = runs.Count, m = letters.Count;
@@ -181,7 +242,7 @@ namespace AGSTools
                     }
                 }
             if (double.IsPositiveInfinity(best[n, m]))
-                return (runs.Take(m).ToList(), 0); // more pieces than letters can explain: keep the first ones
+                return (runs.Take(m).ToList(), 0, new HashSet<int>()); // more pieces than letters can explain: keep the first ones
 
             var groups = new List<(int Pieces, int Letters)>();
             for (int i = n, j = m; i > 0;)
@@ -194,6 +255,7 @@ namespace AGSTools
             groups.Reverse();
 
             var result = new List<(int Start, int End)>();
+            var splitAfter = new HashSet<int>();
             int piece = 0, letter = 0, splits = 0;
             foreach (var (pieces, count) in groups)
             {
@@ -234,6 +296,7 @@ namespace AGSTools
                         int inkAtCut = least / 1000;
                         // A thin joint (a pixel or two) belongs to neither letter
                         result.Add((from, cut - 1));
+                        splitAfter.Add(result.Count - 1);
                         from = inkAtCut <= 2 && cut < end ? cut + 1 : cut;
                         splits++;
                     }
@@ -242,7 +305,7 @@ namespace AGSTools
                 piece += pieces;
                 letter += count;
             }
-            return (result, splits);
+            return (result, splits, splitAfter);
         }
 
         /// <summary>

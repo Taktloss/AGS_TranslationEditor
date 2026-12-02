@@ -79,6 +79,20 @@ public class GlyphCutterTests
         Assert.Equal(1, cut.Split);
         Assert.Equal(Letters['N'].Take(6).Select(r => r + "."), Rows(cut.Glyphs[0].Glyph));
         Assert.Equal(Letters['e'].Take(6).Select(r => r + "."), Rows(cut.Glyphs[1].Glyph));
+
+        // The guessed border can be moved a pixel and back; separate letters have none to move
+        Assert.True(cut.CanMoveBorder(0));
+        Assert.False(cut.CanMoveBorder(1));
+        var right = cut.MoveBorder(0, 1)!;
+        Assert.Equal(cut.Glyphs[0].Glyph.Width + 1, right.Glyphs[0].Glyph.Width);
+        Assert.Equal(cut.Glyphs[1].Glyph.Width - 1, right.Glyphs[1].Glyph.Width);
+        Assert.Equal("e", right.Glyphs[1].Text);
+        var back = right.MoveBorder(0, -1)!;
+        Assert.Equal(Rows(cut.Glyphs[0].Glyph), Rows(back.Glyphs[0].Glyph));
+        Assert.Equal(Rows(cut.Glyphs[1].Glyph), Rows(back.Glyphs[1].Glyph));
+        Assert.Null(cut.MoveBorder(0, -50)); // N would be gone
+        var separate = GlyphCutter.Cut(Write("Ne"), new PixelArea(0, 0, 60, 12), "Ne")!;
+        Assert.False(separate.CanMoveBorder(0));
     }
 
     [Fact]
