@@ -192,11 +192,11 @@
           </Grid>
           <TextBox Text="{Binding TextToDraw}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" FontSize="12"
                    Watermark="{l:T 'Text to write into the image'}" />
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding SelectedFont}" HorizontalAlignment="Stretch" FontSize="12" />
-            <Button Name="BtnAddFont" Grid.Column="1" Content="{l:T 'Font File...'}" Margin="4,0,0,0" FontSize="12"
+          <ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding SelectedFont}" HorizontalAlignment="Stretch" FontSize="12" />
+          <Grid ColumnDefinitions="*,Auto">
+            <Button Name="BtnAddFont" Content="{l:T 'Font File...'}" HorizontalAlignment="Stretch" FontSize="12"
                     ToolTip.Tip="{l:T 'Write with a font file, e.g. your font with the characters of the translation'}" />
-            <Button Name="BtnEditFont" Grid.Column="2" Content="✎" Margin="4,0,0,0" FontSize="12"
+            <Button Name="BtnEditFont" Grid.Column="1" Content="✎" Margin="4,0,0,0" FontSize="12"
                     ToolTip.Tip="{l:T 'Opens the selected font file in the font editor, e.g. to draw missing letters. Save it there with Save Font As under the same name; the texts here are drawn anew when the font editor is closed.'}" />
           </Grid>
           <ComboBox ItemsSource="{Binding AlignNames}" SelectedIndex="{Binding AlignIndex}" HorizontalAlignment="Stretch" FontSize="12" />

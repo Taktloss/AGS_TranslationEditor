@@ -67,7 +67,7 @@ namespace TranslationApi
     }
 
     /// <summary>Thrown when a service rejects a request (bad key, quota, refusal).</summary>
-    public sealed class MachineTranslationException : Exception
+    public class MachineTranslationException : Exception
     {
         public MachineTranslationException(string message, Exception? inner = null) : base(message, inner) { }
     }

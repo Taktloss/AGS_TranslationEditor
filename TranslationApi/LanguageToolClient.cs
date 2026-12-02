@@ -95,11 +95,38 @@ namespace TranslationApi
                 }
                 while (index < texts.Count && sb.Length + texts[index].Length < MaxRequestChars);
 
-                string json = await PostAsync(sb.ToString(), language, cancellationToken).ConfigureAwait(false);
+                string json;
+                try
+                {
+                    json = await PostAsync(sb.ToString(), language, cancellationToken).ConfigureAwait(false);
+                }
+                catch (UnknownLanguageException) when (MainVariant(language) is string main && main != language)
+                {
+                    // A variant LanguageTool does not have (de-BE from a de_BE dictionary): check as the main one
+                    language = main;
+                    json = await PostAsync(sb.ToString(), language, cancellationToken).ConfigureAwait(false);
+                }
                 onMatches(Parse(json, starts, texts));
                 progress?.Report(index);
             }
         }
+
+        /// <summary>The main variant of a language LanguageTool knows, with its spelling rules: de-BE → de-DE, en-HK → en-US.</summary>
+        internal static string? MainVariant(string language)
+        {
+            string lang = language.Replace('_', '-').Split('-')[0].ToLowerInvariant();
+            return lang switch
+            {
+                "" or "auto" => null,
+                "de" => "de-DE",
+                "en" => "en-US",
+                "pt" => "pt-PT",
+                "ca" => "ca-ES",
+                _ => lang,
+            };
+        }
+
+        private sealed class UnknownLanguageException(string message) : MachineTranslationException(message);
 
         /// <summary>Hides AGS markup behind spaces of the same length, so positions stay the same.</summary>
         internal static string Mask(string text) => MarkupPattern.Replace(text, m => new string(' ', m.Length));
@@ -166,6 +193,8 @@ namespace TranslationApi
                 {
                     HttpStatusCode.OK => body,
                     HttpStatusCode.TooManyRequests => throw new MachineTranslationException("LanguageTool: too many requests; try again in a minute or use a local server."),
+                    HttpStatusCode.BadRequest when body.Contains("not a language code known", StringComparison.OrdinalIgnoreCase) =>
+                        throw new UnknownLanguageException($"LanguageTool does not know the language \"{language}\"."),
                     HttpStatusCode.RequestEntityTooLarge => throw new MachineTranslationException("LanguageTool: the text is too long for this server."),
                     _ => throw new MachineTranslationException($"LanguageTool error {(int)response.StatusCode}: {(body.Length > 200 ? body[..200] : body)}"),
                 };

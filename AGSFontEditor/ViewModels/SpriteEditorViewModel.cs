@@ -630,6 +630,19 @@ namespace AGSFontEditor.ViewModels
             return null;
         }
 
+        /// <summary>The selected part of the original image, every pixel <paramref name="scale"/> times as big.</summary>
+        public WriteableBitmap? SelectionBitmap(int scale)
+        {
+            if (SelectedItem is not { } item || _sprites == null || Selection is not { Width: > 0 } sel)
+                return null;
+            SpriteImage image = Original(item.Id);
+            var canvas = new PixelCanvas(sel.Width, sel.Height, 0xFF808080);
+            for (int y = 0; y < sel.Height && sel.Y + y < image.Height; y++)
+                for (int x = 0; x < sel.Width && sel.X + x < image.Width; x++)
+                    canvas.FillRect(x, y, 1, 1, image[sel.X + x, sel.Y + y]);
+            return canvas.ToBitmap(scale);
+        }
+
         private static WriteableBitmap ToBitmap(SpriteImage image)
         {
             var bitmap = new WriteableBitmap(new PixelSize(image.Width, image.Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Unpremul);
@@ -951,33 +964,57 @@ namespace AGSFontEditor.ViewModels
         /// them into a WFN font file: into the file at <paramref name="fontPath"/> if <paramref name="addToFile"/>
         /// (letters it has are replaced), else into a new font that is saved there. The font is then selected to write with; missing letters are drawn in the font editor.
         /// </summary>
-        public bool FontFromSelection(string fontPath, bool addToFile)
+        public bool FontFromSelection(string fontPath, bool addToFile) =>
+            CutSelection(fontPath, addToFile) is { } cut && SaveCut(fontPath, addToFile, cut);
+
+        /// <summary>
+        /// Cuts the letters of the "Original" field out of the selection, shaded if the target font is
+        /// (or, for a new font, if <see cref="CutShaded"/> is set). Null with a status text if nothing was found.
+        /// </summary>
+        public GlyphCutter.CutResult? CutSelection(string fontPath, bool addToFile)
         {
             if (SelectedItem is not { } item || _sprites == null)
-                return false;
+                return null;
             if (Selection is not { Width: > 0 } sel)
             {
                 StatusText = Loc.T("Select the words in the image first.");
-                return false;
+                return null;
             }
             if (string.IsNullOrWhiteSpace(OriginalText))
             {
                 StatusText = Loc.T("Enter the words of the selection in the \"Original\" field, letter by letter as in the image.");
-                return false;
+                return null;
             }
+            try
+            {
+                // Letters for an existing font get its kind; a new font is shaded if wanted
+                bool shaded = addToFile && File.Exists(fontPath) ? WfnFont.Read(fontPath).IsShaded : CutShaded;
+                var cut = GlyphCutter.Cut(Original(item.Id), new PixelArea(sel.X, sel.Y, sel.Width, sel.Height), OriginalText, shaded);
+                if (cut == null || cut.Glyphs.Count == 0)
+                {
+                    StatusText = Loc.T("No letters found in the selection.");
+                    return null;
+                }
+                return cut;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AgsFormatException)
+            {
+                StatusText = Loc.F("Could not read the font: {0}", ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>Stores cut letters in a new font file or adds them to an existing one, then selects that font.</summary>
+        public bool SaveCut(string fontPath, bool addToFile, GlyphCutter.CutResult cut)
+        {
+            if (cut.Glyphs.Count == 0)
+                return false;
             try
             {
                 bool exists = addToFile && File.Exists(fontPath);
                 WfnFont font = exists ? WfnFont.Read(fontPath) : new WfnFont();
-                // A new font is shaded if wanted; letters for an existing one get its kind
-                if (!exists && CutShaded)
+                if (!exists && cut.Glyphs[0].Glyph.BitsPerPixel == 4)
                     font.SetBitsPerPixel(4);
-                var cut = GlyphCutter.Cut(Original(item.Id), new PixelArea(sel.X, sel.Y, sel.Width, sel.Height), OriginalText, font.IsShaded);
-                if (cut == null || cut.Glyphs.Count == 0)
-                {
-                    StatusText = Loc.T("No letters found in the selection.");
-                    return false;
-                }
                 int? Code(string s) => FontCoverage.EngineCode(s, _encoding) is int c and >= 0 ? c : null;
                 List<int> codes = GlyphCutter.AddTo(font, cut, Code);
                 if (codes.Count == 0)
@@ -993,10 +1030,11 @@ namespace AGSFontEditor.ViewModels
                 for (char ch = 'A'; ch <= 'z'; ch++)
                     if (char.IsLetter(ch) && Code(ch.ToString()) is int c && !font.HasGlyph(c))
                         missing.Add(ch.ToString());
-                string letters = string.Join(" ", cut.Glyphs.Select(g => g.Text));
+                var distinct = cut.Glyphs.Select(g => g.Text).Distinct().ToList();
+                string letters = string.Join(" ", distinct);
                 string status = exists
-                    ? Loc.F("{0}: {1} letters from the image added ({2}).", Path.GetFileName(fontPath), cut.Glyphs.Count, letters)
-                    : Loc.F("{0} created with {1} letters from the image ({2}).", Path.GetFileName(fontPath), cut.Glyphs.Count, letters);
+                    ? Loc.F("{0}: {1} letters from the image added ({2}).", Path.GetFileName(fontPath), distinct.Count, letters)
+                    : Loc.F("{0} created with {1} letters from the image ({2}).", Path.GetFileName(fontPath), distinct.Count, letters);
                 if (cut.Split > 0)
                     status += " " + Loc.F("Letters that touched were split ({0}); check them in the font editor.", cut.Split);
                 if (cut.NotFound > 0)
