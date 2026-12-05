@@ -5,7 +5,7 @@ using System.IO;
 namespace AGSTools
 {
     /// <summary>
-    /// The "LZW" compression AGS uses for room backgrounds, which is really an LZ77 variant with a 4 KB window:
+    /// The "LZW" compression AGS uses for room backgrounds (and since 3.6 optionally for sprites), which is really an LZ77 variant with a 4 KB window:
     /// a flag byte announces eight items, each a literal byte (bit clear) or a 16-bit back reference (bit set)
     /// with the distance - 1 in the low 12 bits and the length - 3 in the high 4 bits.
     /// </summary>
@@ -25,19 +25,19 @@ namespace AGSTools
             while (o < size)
             {
                 if (p >= data.Length)
-                    throw new AgsFormatException("Compressed room image ends too early.");
+                    throw new AgsFormatException("Compressed image ends too early.");
                 int flags = data[p++];
                 for (int bit = 0; bit < 8 && o < size; bit++)
                 {
                     if ((flags & (1 << bit)) == 0)
                     {
                         if (p >= data.Length)
-                            throw new AgsFormatException("Compressed room image ends too early.");
+                            throw new AgsFormatException("Compressed image ends too early.");
                         output[o++] = data[p++];
                         continue;
                     }
                     if (p + 1 >= data.Length)
-                        throw new AgsFormatException("Compressed room image ends too early.");
+                        throw new AgsFormatException("Compressed image ends too early.");
                     int code = data[p] | data[p + 1] << 8;
                     p += 2;
                     int distance = (code & 0xFFF) + 1, length = (code >> 12) + MinMatch;

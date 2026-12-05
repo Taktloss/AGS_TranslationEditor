@@ -211,7 +211,7 @@ Siehe auch die [Kommandozeilen-Anleitung](CLI.md#sprites--spritepatch--bilder-ex
 ## Gut zu wissen
 
 - **Ältere Spiele:** Ansehen, Suchen, Exportieren und Patchen geht mit allen Sprite-Dateien (Version 4
-  bis 12, AGS 2.x bis 3.6). Der Patch behält das Format der Sprite-Datei des Spiels, damit dessen
+  bis 12, AGS 2.x bis 3.6, ungepackt, RLE, LZW oder Deflate). Der Patch behält das Format der Sprite-Datei des Spiels, damit dessen
   eigene Engine ihn lesen kann. Im echten Spiel geprüft mit The Excavation of Hob's Barrow (AGS 3.5,
   Windows-Version unter Wine): 690 eingefärbte Bilder waren im Hauptmenü zu sehen. Für AGS 2.x ist das
   Format an zwölf Freeware-Spielen nachgemessen, aber nicht im laufenden Spiel getestet.

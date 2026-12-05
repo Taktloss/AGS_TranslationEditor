@@ -353,7 +353,7 @@ $ AGSTranslate spritepatch "Blackwell Legacy/Blackwell Legacy.ags" arbeit/bilder
 $ AGSTranslate install "Blackwell Legacy/Blackwell Legacy.ags" arbeit/Deutsch.tra arbeit/fonts arbeit/patch
 ```
 
-Nur Sprite-Dateien von AGS 3.6 und neuer (Version 12). Mehr im [Grafik-Editor](Grafik-Editor.md).
+Alle Sprite-Dateien von AGS 2.x bis 3.6 (Version 4 bis 12), auch mit LZW-Kompression. Mehr im [Grafik-Editor](Grafik-Editor.md).
 
 **Raumhintergründe** (Schilder, Plakate) gehen genauso: `AGSTranslate rooms <spiel> <ordner>`
 speichert sie als `room075-bg1.png` (`bg1` ist der Haupthintergrund, Räume können bis zu fünf

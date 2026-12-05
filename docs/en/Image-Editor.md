@@ -201,7 +201,7 @@ See also the [command line guide](CLI.md#sprites--spritepatch--export-and-patch-
 ## Good to know
 
 - **Older games:** viewing, searching, exporting and patching work with all sprite files (versions 4
-  to 12, AGS 2.x to 3.6). The patch keeps the format of the game's sprite file, so the game's own
+  to 12, AGS 2.x to 3.6; uncompressed, RLE, LZW or Deflate). The patch keeps the format of the game's sprite file, so the game's own
   engine can read it. Checked in the running game with The Excavation of Hob's Barrow (AGS 3.5, Windows
   version under Wine): 690 tinted pictures showed in the main menu. For AGS 2.x the format was measured
   on twelve freeware games but not tried in a running game.

@@ -100,6 +100,42 @@ public class SpriteTests
         Assert.Equal(new[] { 0u, Red }, Decode(data, 4, alpha: false).Pixels);
     }
 
+    [Fact]
+    public void Decodes_lzw_compressed_sprites_of_AGS_3_6()
+    {
+        // Sprite 0: 32-bit 4x2, LZW; sprite 1: 8-bit with its own 2-color palette, LZW
+        uint[] pixels = { Red, Red, Red, Red, Blue, Red, Red, Red };
+        byte[] raw32 = pixels.SelectMany(BitConverter.GetBytes).ToArray();
+        byte[] packed32 = AgsLzw.Encode(raw32);
+        byte[] packed8 = AgsLzw.Encode(new byte[] { 1, 1, 1, 0, 1, 1 });
+
+        var ms = new MemoryStream();
+        var w = new BinaryWriter(ms);
+        w.Write((short)12);
+        w.Write(" Sprite File "u8);
+        w.Write((byte)SpriteFile.CompressionLzw);
+        w.Write(0x11223344u);
+        w.Write(1);
+        w.Write((byte)1);
+        w.Write(new byte[3]);
+        w.Write(new byte[] { 4, 0, 0, (byte)SpriteFile.CompressionLzw });
+        w.Write((ushort)4);
+        w.Write((ushort)2);
+        w.Write(packed32.Length);
+        w.Write(packed32);
+        w.Write(new byte[] { 4, 33, 1, (byte)SpriteFile.CompressionLzw });
+        w.Write((ushort)3);
+        w.Write((ushort)2);
+        w.Write(0x00FF00FFu);
+        w.Write(0xFF102030u);
+        w.Write(packed8.Length);
+        w.Write(packed8);
+        byte[] data = ms.ToArray();
+
+        Assert.Equal(pixels, Decode(data, 0, alpha: false).Pixels);
+        Assert.Equal(new[] { 0xFF102030u, 0xFF102030u, 0xFF102030u, 0u, 0xFF102030u, 0xFF102030u }, Decode(data, 1, alpha: false).Pixels);
+    }
+
     // A sprite file of AGS 3.5 or older built from the format description: per sprite color depth,
     // width, height (16-bit), the data length if compressed, the data.
     //  0: 32-bit 3x1: red, the magenta mask, blue
