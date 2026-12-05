@@ -5,7 +5,7 @@
 ### What can you do with AGS Translation Editor ? ###
 * Read, edit, convert and create TRS and TRA Translation Files for AGS Games.
 * Check a translation against the game: placeholders, voice prefixes, inconsistent translations, a glossary, and texts too wide for their GUI buttons (Tools > Check Translation, chapter 14 of the user guide).
-* Machine translation suggestions with DeepL, Claude, Google or any OpenAI-compatible service (OpenAI, OpenRouter, Mistral, local models with Ollama or LM Studio) that keep voice prefixes, line breaks and placeholders; the AI services also get the game title, the form of address and the glossary (Translate button, chapter 16).
+* Machine translation suggestions with DeepL, Claude, Google or any OpenAI-compatible service (OpenAI, OpenRouter, Mistral, local models with Ollama, LM Studio or llama.cpp) that keep voice prefixes, line breaks and placeholders; the AI services also get the game title, the form of address and the glossary (Translate button, chapter 16).
 * AI menu: let Claude or an OpenAI-compatible model review the translation or shorten texts that don't fit into their buttons (every shorter text is measured with the game fonts before it can be applied); suggestions are applied one by one, running AI work can be cancelled.
 * Spell checking with Hunspell dictionaries (the ones of LibreOffice/Firefox, offline): unknown words are listed below the translation box with suggestions and reported by the check; optional grammar check with a public or local LanguageTool server (Tools > Check Grammar with LanguageTool).
 * Themes: dark, light and Catppuccin (Mocha, Macchiato, Frappé, Latte).

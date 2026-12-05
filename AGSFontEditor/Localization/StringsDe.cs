@@ -757,6 +757,7 @@ namespace AGSFontEditor.Localization
             ["Check the Letters"] = "Buchstaben prüfen",
             ["These letters were cut from the selection. Correct a letter that got the wrong name, or untick one that is cut badly; it is not saved then. A letter that is there twice is ticked once: tick the better one."] = "Diese Buchstaben wurden aus der Auswahl ausgeschnitten. Berichtige einen Buchstaben, der falsch benannt wurde, oder nimm den Haken bei einem schlecht ausgeschnittenen weg; der wird dann nicht gespeichert. Ein Buchstabe, der zweimal vorkommt, ist nur einmal angehakt: Hake den besseren an.",
             ["Use"] = "Verwenden",
+            ["{0} of them lost AGS markup (\"[\" line breaks or placeholders such as %s); Check Translation lists them."] = "Bei {0} davon fehlt AGS-Markup („[“-Zeilenumbrüche oder Platzhalter wie %s); Übersetzung prüfen listet sie auf.",
             ["Letters with a colored frame touched in the image and were split by guessing. If the split is off, move it with ◂ ▸ between them."] = "Buchstaben mit farbigem Rahmen berührten sich im Bild und wurden nach Schätzung getrennt. Sitzt die Trennung falsch, verschiebe sie mit ◂ ▸ dazwischen.",
             ["Move the border between these letters one pixel to the left"] = "Die Grenze zwischen diesen Buchstaben ein Pixel nach links schieben",
             ["Move the border between these letters one pixel to the right"] = "Die Grenze zwischen diesen Buchstaben ein Pixel nach rechts schieben",

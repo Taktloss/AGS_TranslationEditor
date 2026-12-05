@@ -28,6 +28,33 @@ namespace TranslationApi
 
         public static int CountLineBreaks(string text) => LineBreakPattern.Matches(text).Count;
 
+        /// <summary>
+        /// What a translation broke of the original's markup: line breaks ("["), placeholders and
+        /// "@TOKENS@" lost or added, or format placeholders ("%s", "%d") in another order (they are filled
+        /// in by position). Null if it is all there. The voice prefix is not looked at.
+        /// </summary>
+        public static string? Problem(string original, string translation)
+        {
+            var problems = new List<string>();
+            int breaks = CountLineBreaks(original), translated = CountLineBreaks(translation);
+            if (breaks != translated)
+                problems.Add($"line breaks \"[\": {breaks} in the original, {translated} in the translation");
+            List<string> want = ProtectedParts(original), got = ProtectedParts(translation);
+            var missing = new List<string>(want);
+            var extra = new List<string>();
+            foreach (string part in got)
+                if (!missing.Remove(part))
+                    extra.Add(part);
+            if (missing.Count > 0)
+                problems.Add("missing " + string.Join(" ", missing));
+            if (extra.Count > 0)
+                problems.Add("added " + string.Join(" ", extra));
+            if (missing.Count == 0 && extra.Count == 0
+                && !want.Where(p => p.StartsWith('%')).SequenceEqual(got.Where(p => p.StartsWith('%'))))
+                problems.Add("placeholders " + string.Join(" ", want.Where(p => p.StartsWith('%'))) + " in another order");
+            return problems.Count > 0 ? string.Join("; ", problems) : null;
+        }
+
         /// <summary>Placeholders and literal brackets in the text, in order.</summary>
         public static List<string> ProtectedParts(string text) => ProtectedPattern.Matches(text).Select(m => m.Value).ToList();
 
