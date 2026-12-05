@@ -527,6 +527,7 @@ namespace AGSTranslate
                 Formality = options.Contains("--informal") ? Formality.Informal : options.Contains("--formal") ? Formality.Formal : Formality.Default,
                 GameTitle = doc.Options.GameName,
                 Glossary = glossaryFile != null ? Glossary.Read(glossaryFile) : null,
+                Names = CharacterNameWords(doc, TextContext.Read(TextContext.PathFor(inFile))),
             };
 
             List<string> keys = doc.Entries.Where(e => string.IsNullOrEmpty(e.Value)).Select(e => e.Key).ToList();
@@ -588,6 +589,13 @@ namespace AGSTranslate
             }
             return done == keys.Count ? ExitOk : ExitError;
         }
+
+        /// <summary>Names to keep, from the character names the context file next to the TRS lists.</summary>
+        static IReadOnlyList<string> CharacterNameWords(TranslationDocument doc, Dictionary<string, TextOrigin>? context) =>
+            context == null ? Array.Empty<string>()
+                : NameWords.FromCharacters(
+                    context.Where(c => c.Value.Source == nameof(TextSource.CharacterName)).Select(c => TextEscaping.ToRuntime(c.Key)),
+                    doc.Entries.Keys);
 
         // Font arguments can be files or folders; a folder stands for all agsfntN.ttf/.wfn files and the sprite patch in it
         static List<string> ExpandFonts(IEnumerable<string> args) =>

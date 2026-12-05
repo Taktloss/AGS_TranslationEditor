@@ -64,8 +64,14 @@ namespace AGS_TranslationEditor.ViewModels
                 await TranslateEntries();
         }
 
-        private MachineTranslationOptions Options(string? glossaryPath, IReadOnlyList<string?>? lineNotes = null) => new()
+        /// <summary>Names like "the Deacon" that stay names, from the character names in the context.</summary>
+        private List<string> CharacterNameWords() => NameWords.FromCharacters(
+            _main.Entries.Where(e => e.OriginInfo?.Source == nameof(TextSource.CharacterName)).Select(e => TextEscaping.ToRuntime(e.Key)),
+            _main.Entries.Select(e => e.Key));
+
+        private MachineTranslationOptions Options(string? glossaryPath, IReadOnlyList<string?>? lineNotes = null, IReadOnlyList<string>? names = null) => new()
         {
+            Names = names ?? Array.Empty<string>(),
             SourceLanguage = Settings.MtSourceLanguage,
             TargetLanguage = Settings.MtTargetLanguage,
             Formality = AppSettings.ParseFormality(Settings.MtFormality),
@@ -108,7 +114,8 @@ namespace AGS_TranslationEditor.ViewModels
             // Who says a line and where it appears helps the AI with tone and form of address
             _main.EnsureContextLoaded();
             bool withNotes = translator is ILanguageModel && entries.Any(e => e.OriginInfo != null);
-            var options = Options(glossaryPath, withNotes ? entries.Select(e => e.OriginInfo?.Note()).ToList() : null);
+            var options = Options(glossaryPath, withNotes ? entries.Select(e => e.OriginInfo?.Note()).ToList() : null,
+                translator is ILanguageModel ? CharacterNameWords() : null);
 
             if (_main.IsAiBusy)
                 return;

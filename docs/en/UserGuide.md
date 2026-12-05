@@ -966,14 +966,17 @@ All services get the texts in a way that keeps the control characters:
 - **Claude** gets the lines in game order (40 per request), plus the game title, the chosen form of
   address and the matching terms from the **glossary file** (`glossary.txt` or `Glossar.txt` next to
   the translation, [chapter 14](#glossary)). Dialogs and names therefore usually fit together better.
-  If a request is declined for safety reasons, the API itself retries with a suitable other model.
+  Character names the game never writes in lower case (like "Deacon" from "The Deacon") are listed as
+  names to keep; this needs the context file that extracting writes next to the TRS. If a request is
+  declined for safety reasons, the API itself retries with a suitable other model.
 - **DeepL** translates 50 lines per request, very fast, with a selectable form of address, but without
   a glossary.
 - **OpenAI-compatible** services get the same instructions as Claude (25 lines per request). The
   program asks for an answer following a JSON schema; if the server can't do that, it falls back to
   JSON mode and finally to an instruction in the prompt. Small local models often follow the rules
-  less well – always run *Check Translation* afterwards. With a local model the texts don't leave
-  your computer.
+  less well – always run *Check Translation* afterwards. If an answer misses a line, the batch is
+  asked for again in halves; if a line says "Sie" although "du" was chosen, it is asked for again
+  alone. With a local model the texts don't leave your computer.
 - **Google** translates line by line and is therefore slow with many entries.
 
 If a translation stops (wrong key, quota used up, no connection), the lines translated up to then are

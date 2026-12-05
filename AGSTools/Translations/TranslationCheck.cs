@@ -40,7 +40,6 @@ namespace AGSTools
         private static readonly Regex VoicePrefixPattern = new(@"^&\d+ ");
         private static readonly Regex FormatPattern = new(@"%[-+ 0#]*\d*(?:\.\d+)?[sdifcxX]");
         private static readonly Regex TokenPattern = new(@"@[A-Za-z0-9_]+@");
-        private static readonly Regex FormalPattern = new(@"(?<=[\p{Ll},;:] )(?:Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b");
 
         /// <param name="game">Extracted game texts; enables the name and GUI checks.</param>
         /// <param name="fonts">Game fonts; with <paramref name="game"/> enables the GUI size checks.</param>
@@ -132,7 +131,7 @@ namespace AGSTools
                 if (Regex.IsMatch(original, $@"(?<!\w){Regex.Escape(name)}(?!\w)") && !translation.Contains(name, StringComparison.Ordinal))
                     Add(CheckSeverity.Info, Names, $"the name \"{name}\" is missing in the translation");
 
-            foreach (Match m in FormalPattern.Matches(translation).Take(1))
+            foreach (Match m in NameWords.FormalGerman.Matches(translation).Take(1))
                 Add(CheckSeverity.Info, FormalAddress, $"uses \"{m.Value}\": check that this character is addressed formally everywhere");
         }
 

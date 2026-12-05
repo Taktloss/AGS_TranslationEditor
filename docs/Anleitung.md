@@ -983,14 +983,17 @@ Alle Dienste bekommen die Texte so, dass die Steuerzeichen erhalten bleiben:
 - **Claude** bekommt die Zeilen in Spielreihenfolge (40 pro Anfrage), dazu den Spieltitel, die
   gewünschte Anrede und die passenden Begriffe aus der **Glossar-Datei** (`glossary.txt` bzw.
   `Glossar.txt` neben der Übersetzung, [Kapitel 14](#glossar)). Dadurch passen Dialoge und Namen
-  meist besser zusammen. Falls eine Anfrage aus Sicherheitsgründen abgelehnt wird, versucht es die
-  API selbst noch einmal mit einem passenden anderen Modell.
+  meist besser zusammen. Charakternamen, die das Spiel nie kleinschreibt (etwa „Deacon“ aus „The
+  Deacon“), werden als Namen genannt, die so bleiben sollen; dafür braucht es die Kontextdatei, die
+  beim Auslesen neben der TRS entsteht. Falls eine Anfrage aus Sicherheitsgründen abgelehnt wird,
+  versucht es die API selbst noch einmal mit einem passenden anderen Modell.
 - **DeepL** übersetzt 50 Zeilen pro Anfrage, sehr schnell, mit wählbarer Anrede, aber ohne Glossar.
 - **OpenAI-kompatibel** bekommt dieselben Anweisungen wie Claude (25 Zeilen pro Anfrage). Das
   Programm verlangt eine Antwort nach JSON-Schema; kann der Server das nicht, fällt es auf den
   JSON-Modus und zuletzt auf eine Anweisung im Text zurück. Kleine lokale Modelle halten die Regeln
-  oft schlechter ein – danach unbedingt *Check Translation* laufen lassen. Lokal gehen die Texte
-  nicht ins Internet.
+  oft schlechter ein – danach unbedingt *Check Translation* laufen lassen. Fehlt in einer Antwort
+  eine Zeile, wird der Block in Hälften neu angefragt; steht bei „du“ als Anrede trotzdem „Sie“ in
+  einer Zeile, wird sie einzeln neu angefragt. Lokal gehen die Texte nicht ins Internet.
 - **Google** übersetzt Zeile für Zeile und ist deshalb bei vielen Einträgen langsam.
 
 Bricht eine Übersetzung ab (Schlüssel falsch, Kontingent aufgebraucht, keine Verbindung), bleiben

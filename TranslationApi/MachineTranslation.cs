@@ -26,6 +26,12 @@ namespace TranslationApi
         /// </summary>
         public IReadOnlyList<string?>? LineNotes { get; init; }
 
+        /// <summary>
+        /// Names of characters that stay as they are (see <see cref="NameWords.FromCharacters"/>); language
+        /// models get those that occur in a batch.
+        /// </summary>
+        public IReadOnlyList<string> Names { get; init; } = Array.Empty<string>();
+
         /// <summary>A copy of these options with other line notes.</summary>
         public MachineTranslationOptions WithLineNotes(IReadOnlyList<string?>? notes) => new()
         {
@@ -35,7 +41,13 @@ namespace TranslationApi
             GameTitle = GameTitle,
             Glossary = Glossary,
             LineNotes = notes,
+            Names = Names,
         };
+
+        /// <summary>Whether a translation uses the formal German address although "du" was asked for.</summary>
+        internal bool IgnoresInformal(string translation) =>
+            Formality == Formality.Informal && TargetLanguage.StartsWith("de", StringComparison.OrdinalIgnoreCase)
+            && NameWords.FormalGerman.IsMatch(translation);
 
         /// <summary>English name of a language code ("de" → "German"), or the code itself.</summary>
         public static string LanguageName(string code)
@@ -90,6 +102,7 @@ namespace TranslationApi
         /// A translation that broke the AGS markup ("[", "%s", "@TOKEN@") is asked for once more on its own;
         /// if it is still broken it is kept and <paramref name="onMarkupProblem"/> gets (index, what is wrong).
         /// A batch whose answer does not fit (a line missing, cut off) is asked for again in halves.
+        /// A German translation that says "Sie" although "du" was asked for is asked for again alone too.
         /// </summary>
         public static async Task TranslateAsync(IMachineTranslator translator, IReadOnlyList<string> texts, MachineTranslationOptions options,
             Action<int, string> onTranslated, CancellationToken cancellationToken = default, Action<int, string>? onMarkupProblem = null)
@@ -141,6 +154,13 @@ namespace TranslationApi
             {
                 var p = batch[i];
                 string translated = result[i].Trim(' ');
+                if (AgsMarkup.Problem(p.Core, translated) == null && options.IgnoresInformal(translated))
+                {
+                    // In a long batch small models slip into "Sie"; alone they mostly keep to "du"
+                    string? again = await TranslateOneAsync(translator, p.Core, NotesFor(options, new[] { p }), cancellationToken).ConfigureAwait(false);
+                    if (again != null && AgsMarkup.Problem(p.Core, again) == null && !options.IgnoresInformal(again))
+                        translated = again;
+                }
                 if (AgsMarkup.Problem(p.Core, translated) != null)
                 {
                     // Small models often drop a "[" or mix up placeholders in a long batch; alone they do better
