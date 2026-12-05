@@ -146,6 +146,35 @@ public class MachineTranslationTests
     }
 
     [Fact]
+    public async Task A_line_the_same_speaker_says_again_gets_the_first_wording_unless_the_address_differs()
+    {
+        var translator = new ScriptedTranslator(new()
+        {
+            ["What do you mean?"] = new(new[] { "Was meinst du damit?", "Was soll das?", "Wie meinst du das?" }),
+            ["What  do you mean?"] = new(new[] { "Was meinst du?" }),
+            ["Can you help me?"] = new(new[] { "Kannst du mir helfen?", "Können Sie mir helfen?" }),
+        });
+        string[] texts = { "&1 What do you mean?", "&2 What  do you mean?", "&3 What do you mean?", "&4 Can you help me?", "&5 Can you help me?", "&6 What do you mean?" };
+        string?[] speakers = { "Rosa", "Rosa", "Joey", "Rosa", "Rosa", null };
+        var results = new string[texts.Length];
+
+        await MachineTranslation.TranslateAsync(translator, texts,
+            new MachineTranslationOptions { TargetLanguage = "de", Speakers = speakers }, (i, t) => results[i] = t);
+
+        Assert.Equal(new[]
+        {
+            "&1 Was meinst du damit?",
+            "&2 Was meinst du damit?", // same speaker (spaces aside): first wording
+            "&3 Was soll das?", // another speaker may say it differently
+            "&4 Kannst du mir helfen?",
+            "&5 Können Sie mir helfen?", // spoken to someone else, formally
+            "&6 Wie meinst du das?", // no speaker known
+        }, results);
+        // Every line is still translated in its batch, with its neighbours
+        Assert.Equal(6, translator.Batches.Single().Count);
+    }
+
+    [Fact]
     public async Task Sie_is_fine_when_du_was_not_asked_for()
     {
         var translator = new ScriptedTranslator(new() { ["Can you help me?"] = new(new[] { "Können Sie mir helfen?" }) });

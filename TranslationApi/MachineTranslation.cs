@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using AGSTools;
@@ -32,6 +33,13 @@ namespace TranslationApi
         /// </summary>
         public IReadOnlyList<string> Names { get; init; } = Array.Empty<string>();
 
+        /// <summary>
+        /// Optional speaker per text, at the same index. A text the same speaker says more than once gets the
+        /// translation of its first occurrence, so a repeated line does not come out in two wordings.
+        /// Texts without a speaker are translated on their own.
+        /// </summary>
+        public IReadOnlyList<string?>? Speakers { get; init; }
+
         /// <summary>A copy of these options with other line notes.</summary>
         public MachineTranslationOptions WithLineNotes(IReadOnlyList<string?>? notes) => new()
         {
@@ -42,12 +50,18 @@ namespace TranslationApi
             Glossary = Glossary,
             LineNotes = notes,
             Names = Names,
+            Speakers = Speakers,
         };
 
         /// <summary>Whether a translation uses the formal German address although "du" was asked for.</summary>
         internal bool IgnoresInformal(string translation) =>
             Formality == Formality.Informal && TargetLanguage.StartsWith("de", StringComparison.OrdinalIgnoreCase)
             && NameWords.FormalGerman.IsMatch(translation);
+
+        /// <summary>Whether two translations of the same text speak to someone the same way ("du" or "Sie" in German).</summary>
+        internal bool SameAddress(string a, string b) =>
+            !TargetLanguage.StartsWith("de", StringComparison.OrdinalIgnoreCase)
+            || NameWords.FormalGerman.IsMatch(a) == NameWords.FormalGerman.IsMatch(b);
 
         /// <summary>English name of a language code ("de" → "German"), or the code itself.</summary>
         public static string LanguageName(string code)
@@ -103,6 +117,9 @@ namespace TranslationApi
         /// if it is still broken it is kept and <paramref name="onMarkupProblem"/> gets (index, what is wrong).
         /// A batch whose answer does not fit (a line missing, cut off) is asked for again in halves.
         /// A German translation that says "Sie" although "du" was asked for is asked for again alone too.
+        /// A text the same speaker (<see cref="MachineTranslationOptions.Speakers"/>) says again is still translated
+        /// in its own context, then given the wording of the first occurrence, unless the two differ in the
+        /// form of address ("Sie" or "du"), which depends on who is spoken to.
         /// </summary>
         public static async Task TranslateAsync(IMachineTranslator translator, IReadOnlyList<string> texts, MachineTranslationOptions options,
             Action<int, string> onTranslated, CancellationToken cancellationToken = default, Action<int, string>? onMarkupProblem = null)
@@ -121,8 +138,34 @@ namespace TranslationApi
                 pending.Add(new Pending(i, prefix, lead, core, body[(lead.Length + core.Length)..]));
             }
 
+            Action<int, string> report = onTranslated;
+            if (options.Speakers != null)
+            {
+                var byIndex = pending.ToDictionary(p => p.Index);
+                var first = new Dictionary<(string Core, string Speaker), string>();
+                report = (index, text) =>
+                {
+                    Pending p = byIndex[index];
+                    string? speaker = index < options.Speakers.Count ? options.Speakers[index] : null;
+                    if (speaker != null)
+                    {
+                        string core = text[(p.Prefix.Length + p.Lead.Length)..^p.Trail.Length];
+                        if (AgsMarkup.Problem(p.Core, core) == null)
+                        {
+                            // "Hi.  I'm..." and "Hi. I'm..." are the same line
+                            var key = (Regex.Replace(p.Core, @"\s+", " "), speaker);
+                            if (!first.TryGetValue(key, out string? earlier))
+                                first[key] = core;
+                            else if (options.SameAddress(earlier, core))
+                                text = p.Prefix + p.Lead + earlier + p.Trail;
+                        }
+                    }
+                    onTranslated(index, text);
+                };
+            }
+
             foreach (var batch in pending.Chunk(Math.Max(1, translator.MaxBatchSize)))
-                await TranslateBatchAsync(translator, batch, options, onTranslated, onMarkupProblem, cancellationToken).ConfigureAwait(false);
+                await TranslateBatchAsync(translator, batch, options, report, onMarkupProblem, cancellationToken).ConfigureAwait(false);
         }
 
         private readonly record struct Pending(int Index, string Prefix, string Lead, string Core, string Trail);

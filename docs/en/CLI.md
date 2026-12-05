@@ -488,7 +488,8 @@ Voice prefixes, spaces at the edges, `[` line breaks and placeholders are kept (
 service stops halfway or you stop the run with Ctrl+C, AGSTranslate still writes the entries
 translated up to then and exits with code 2. On long runs the output file is also saved every 250
 entries. If a language model skips a line in a batch, AGSTranslate asks for the batch again in halves.
-Check the result with `check` afterwards.
+If the context file (`Name.context.json`, from `extract`) lies next to the TRS, a line the same character says
+more than once is translated the same everywhere (unless the form of address, du/Sie, differs). Check the result with `check` afterwards.
 
 ### mcp – MCP server for AI programs
 

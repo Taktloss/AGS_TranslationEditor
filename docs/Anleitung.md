@@ -994,6 +994,11 @@ Alle Dienste bekommen die Texte so, dass die Steuerzeichen erhalten bleiben:
   oft schlechter ein – danach unbedingt *Check Translation* laufen lassen. Fehlt in einer Antwort
   eine Zeile, wird der Block in Hälften neu angefragt; steht bei „du“ als Anrede trotzdem „Sie“ in
   einer Zeile, wird sie einzeln neu angefragt. Lokal gehen die Texte nicht ins Internet.
+
+Sagt dieselbe Figur denselben Satz mehrmals (laut Kontextdatei), bekommt er überall den Wortlaut der
+ersten Stelle; übersetzt wird jede Stelle trotzdem in ihrem Zusammenhang. Unterscheiden sich die
+Fassungen in der Anrede („du“ / „Sie“), bleiben beide stehen – das hängt davon ab, mit wem die Figur
+gerade spricht. Sagen verschiedene Figuren denselben Satz, darf er verschieden klingen.
 - **Google** übersetzt Zeile für Zeile und ist deshalb bei vielen Einträgen langsam.
 
 Bricht eine Übersetzung ab (Schlüssel falsch, Kontingent aufgebraucht, keine Verbindung), bleiben

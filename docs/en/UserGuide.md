@@ -977,6 +977,11 @@ All services get the texts in a way that keeps the control characters:
   less well – always run *Check Translation* afterwards. If an answer misses a line, the batch is
   asked for again in halves; if a line says "Sie" although "du" was chosen, it is asked for again
   alone. With a local model the texts don't leave your computer.
+
+If the same character says the same line more than once (according to the context file), every place
+gets the wording of the first one; each place is still translated in its own context. If the versions
+differ in the form of address ("du" / "Sie"), both stay, since that depends on who the character is
+talking to. Lines different characters say may differ.
 - **Google** translates line by line and is therefore slow with many entries.
 
 If a translation stops (wrong key, quota used up, no connection), the lines translated up to then are
