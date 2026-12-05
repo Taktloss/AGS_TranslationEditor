@@ -27,6 +27,7 @@ namespace TranslationApi
             ("Mistral", "https://api.mistral.ai/v1"),
             ("Ollama", "http://localhost:11434/v1"),
             ("LM Studio", "http://localhost:1234/v1"),
+            ("llama.cpp", "http://localhost:8080/v1"),
         };
 
         internal enum JsonMode { Schema, JsonObject, PromptOnly }

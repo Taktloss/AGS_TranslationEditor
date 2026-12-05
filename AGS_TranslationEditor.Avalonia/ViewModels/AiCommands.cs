@@ -112,7 +112,7 @@ namespace AGS_TranslationEditor.ViewModels
 
             if (_main.IsAiBusy)
                 return;
-            int count = 0;
+            int count = 0, broken = 0;
             bool fitCheck = false;
             var cancellation = _main.StartAiWork();
             // Many entries are one undo step
@@ -129,11 +129,12 @@ namespace AGS_TranslationEditor.ViewModels
                         _main.DocumentChanged = true;
                         count++;
                         Status = Loc.F("Translating with {0}... {1}/{2}", translator.Name, count, entries.Count);
-                    }), cancellation);
+                    }), cancellation, (index, problem) => OnUi(() => broken++));
                 await Dispatcher.UIThread.InvokeAsync(() =>
                     Status = Loc.F(count == 1 ? "Translated 1 entry with {1}" : "Translated {0} entries with {1}", count, translator.Name)
                         + (glossaryPath != null && translator is ILanguageModel ? " " + Loc.F("(glossary: {0})", Path.GetFileName(glossaryPath)) : "")
-                        + (withNotes ? " " + Loc.T("(with speaker and origin)") : ""));
+                        + (withNotes ? " " + Loc.T("(with speaker and origin)") : "")
+                        + (broken > 0 ? " " + Loc.F("{0} of them lost AGS markup (\"[\" line breaks or placeholders such as %s); Check Translation lists them.", broken) : ""));
                 fitCheck = count > 0 && entries.Count > 1;
             }
             catch (OperationCanceledException)

@@ -935,12 +935,12 @@ The result is a **suggestion**: you should read and adjust every line. Afterward
 
 | Setting | Meaning |
 |---|---|
-| Service | **Google** (free, no key, unofficial interface, can be blocked), **DeepL** (API key; a free account covers 500,000 characters a month), **Claude** (Anthropic API key, paid by tokens) or **OpenAI-compatible** (any service with the OpenAI chat API: OpenAI, OpenRouter, Mistral, or a local model with Ollama or LM Studio) |
+| Service | **Google** (free, no key, unofficial interface, can be blocked), **DeepL** (API key; a free account covers 500,000 characters a month), **Claude** (Anthropic API key, paid by tokens) or **OpenAI-compatible** (any service with the OpenAI chat API: OpenAI, OpenRouter, Mistral, or a local model with Ollama, LM Studio or llama.cpp) |
 | Languages | language codes, e.g. `en` → `de`. Source empty or `auto`: the service detects it |
 | Form of address | default, informal (*du*) or formal (*Sie*) (DeepL and Claude only) |
 | DeepL / Anthropic API key | the service's key. Alternatively the environment variables `DEEPL_AUTH_KEY` or `ANTHROPIC_API_KEY` |
 | Claude model | empty = `claude-opus-5-5`; you can enter another model here, e.g. a cheaper one |
-| AI address | OpenAI-compatible only: base address of the API. *Preset* fills it in (OpenAI `https://api.openai.com/v1`, OpenRouter, Mistral, Ollama `http://localhost:11434/v1`, LM Studio `http://localhost:1234/v1`). Empty = OpenAI or `OPENAI_BASE_URL` |
+| AI address | OpenAI-compatible only: base address of the API. *Preset* fills it in (OpenAI `https://api.openai.com/v1`, OpenRouter, Mistral, Ollama `http://localhost:11434/v1`, LM Studio `http://localhost:1234/v1`, llama.cpp `http://localhost:8080/v1`). Empty = OpenAI or `OPENAI_BASE_URL`. If a translation lost a `[` or a placeholder, it is asked for once more on its own (lines one by one if needed); what stays broken is named in the status bar |
 | AI API key | the service's key or `OPENAI_API_KEY`; local servers need none |
 | AI model | the model's name at the service, e.g. `gpt-5-mini`, `mistral-large-latest`, for Ollama e.g. `llama3.3` (`ollama list` shows the installed ones); or `OPENAI_MODEL` |
 

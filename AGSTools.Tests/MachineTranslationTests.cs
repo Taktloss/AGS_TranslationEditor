@@ -40,6 +40,84 @@ public class MachineTranslationTests
         }
     }
 
+    /// <summary>Answers from a list of answers per text, one per request; records the requests.</summary>
+    private sealed class ScriptedTranslator(Dictionary<string, Queue<string>> answers) : IMachineTranslator
+    {
+        public List<IReadOnlyList<string>> Batches { get; } = new();
+        public string Name => "Scripted";
+        public int MaxBatchSize => 10;
+
+        public Task<IReadOnlyList<string>> TranslateAsync(IReadOnlyList<string> texts, MachineTranslationOptions options, CancellationToken cancellationToken = default)
+        {
+            Batches.Add(texts);
+            return Task.FromResult<IReadOnlyList<string>>(texts.Select(t => answers[t].Count > 1 ? answers[t].Dequeue() : answers[t].Peek()).ToList());
+        }
+    }
+
+    [Theory]
+    [InlineData("Open the door[and look.", "Öffne die Tür[und schau.", null)]
+    [InlineData("Open the door[and look.", "Öffne die Tür und schau.", "line breaks \"[\": 1 in the original, 0 in the translation")]
+    [InlineData("You have @SCORE@ of %d.", "Von %d hast du @SCORE@.", null)] // a token may move
+    [InlineData("%s gives %d coins.", "%d Münzen gibt %s.", "placeholders %s %d in another order")]
+    [InlineData("Score: %d", "Punkte: %s", "missing %d; added %s")]
+    [InlineData("Say \\[hi]", "Sag [hi]", "line breaks \"[\": 0 in the original, 1 in the translation; missing \\[")]
+    public void Broken_markup_is_named(string original, string translation, string? problem) =>
+        Assert.Equal(problem, AgsMarkup.Problem(original, translation));
+
+    [Fact]
+    public async Task A_translation_that_broke_the_markup_is_asked_for_again_alone()
+    {
+        var translator = new ScriptedTranslator(new()
+        {
+            ["Open the door[and look."] = new(new[] { "Öffne die Tür und schau.", "Öffne die Tür[und schau." }),
+            ["Score: %d"] = new(new[] { "Punkte: %s" }), // stays broken
+            ["Quit"] = new(new[] { "Beenden" }),
+        });
+        string[] texts = { "&5 Open the door[and look.", "Score: %d", "Quit" };
+        var results = new string[texts.Length];
+        var problems = new List<(int, string)>();
+
+        await MachineTranslation.TranslateAsync(translator, texts, new MachineTranslationOptions { TargetLanguage = "de" },
+            (i, t) => results[i] = t, default, (i, p) => problems.Add((i, p)));
+
+        Assert.Equal(new[] { "&5 Öffne die Tür[und schau.", "Punkte: %s", "Beenden" }, results);
+        Assert.Equal(new[] { (1, "missing %d; added %s") }, problems);
+        // One batch, then each broken text alone once
+        Assert.Equal(new[] { 3, 1, 1 }, translator.Batches.Select(b => b.Count));
+    }
+
+    [Fact]
+    public async Task Line_breaks_a_model_keeps_dropping_are_kept_by_translating_the_lines_alone()
+    {
+        var translator = new ScriptedTranslator(new()
+        {
+            ["I should open the door[and look inside."] = new(new[] { "Ich sollte die Tür öffnen und hineinsehen." }),
+            ["I should open the door"] = new(new[] { "Ich sollte die Tür öffnen" }),
+            ["and look inside."] = new(new[] { "und hineinsehen." }),
+        });
+        var results = new string[1];
+        var problems = new List<(int, string)>();
+
+        await MachineTranslation.TranslateAsync(translator, new[] { "I should open the door[and look inside." },
+            new MachineTranslationOptions { TargetLanguage = "de" }, (i, t) => results[i] = t, default, (i, p) => problems.Add((i, p)));
+
+        Assert.Equal("Ich sollte die Tür öffnen[und hineinsehen.", results[0]);
+        Assert.Empty(problems);
+        Assert.Equal(new[] { 1, 1, 1, 1 }, translator.Batches.Select(b => b.Count));
+
+        // A model that puts the whole sentence into each line: kept as it was, reported
+        var stubborn = new ScriptedTranslator(new()
+        {
+            ["Open it[and look."] = new(new[] { "Öffne sie und schau." }),
+            ["Open it"] = new(new[] { "Öffne sie und schau." }),
+            ["and look."] = new(new[] { "Öffne sie und schau." }),
+        });
+        await MachineTranslation.TranslateAsync(stubborn, new[] { "Open it[and look." },
+            new MachineTranslationOptions { TargetLanguage = "de" }, (i, t) => results[i] = t, default, (i, p) => problems.Add((i, p)));
+        Assert.Equal("Öffne sie und schau.", results[0]);
+        Assert.Single(problems);
+    }
+
     [Fact]
     public void Markup_survives_the_xml_round_trip()
     {

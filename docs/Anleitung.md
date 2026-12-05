@@ -951,12 +951,12 @@ Das Ergebnis ist ein **Vorschlag**: Man sollte jede Zeile lesen und anpassen. Da
 
 | Einstellung | Bedeutung |
 |---|---|
-| Service | **Google** (kostenlos, ohne Schlüssel, inoffizielle Schnittstelle, kann gesperrt werden), **DeepL** (API-Schlüssel, Free-Konto reicht für 500.000 Zeichen im Monat), **Claude** (Anthropic-API-Schlüssel, kostenpflichtig nach Tokens) oder **OpenAI-kompatibel** (jeder Dienst mit OpenAI-Chat-API: OpenAI, OpenRouter, Mistral, oder ein lokales Modell mit Ollama bzw. LM Studio) |
+| Service | **Google** (kostenlos, ohne Schlüssel, inoffizielle Schnittstelle, kann gesperrt werden), **DeepL** (API-Schlüssel, Free-Konto reicht für 500.000 Zeichen im Monat), **Claude** (Anthropic-API-Schlüssel, kostenpflichtig nach Tokens) oder **OpenAI-kompatibel** (jeder Dienst mit OpenAI-Chat-API: OpenAI, OpenRouter, Mistral, oder ein lokales Modell mit Ollama, LM Studio oder llama.cpp) |
 | Languages | Sprachcodes, z.B. `en` → `de`. Quelle leer oder `auto`: der Dienst erkennt sie |
 | Form of address | Standard, *du* oder *Sie* (nur DeepL und Claude) |
 | DeepL / Anthropic API key | Schlüssel des Dienstes. Alternativ die Umgebungsvariablen `DEEPL_AUTH_KEY` bzw. `ANTHROPIC_API_KEY` |
 | Claude model | leer = `claude-opus-5-5`; ein anderes Modell, z.B. ein günstigeres, kann man hier eintragen |
-| KI-Adresse | nur OpenAI-kompatibel: Basisadresse der API. *Vorlage* füllt sie aus (OpenAI `https://api.openai.com/v1`, OpenRouter, Mistral, Ollama `http://localhost:11434/v1`, LM Studio `http://localhost:1234/v1`). Leer = OpenAI bzw. `OPENAI_BASE_URL` |
+| KI-Adresse | nur OpenAI-kompatibel: Basisadresse der API. *Vorlage* füllt sie aus (OpenAI `https://api.openai.com/v1`, OpenRouter, Mistral, Ollama `http://localhost:11434/v1`, LM Studio `http://localhost:1234/v1`, llama.cpp `http://localhost:8080/v1`). Leer = OpenAI bzw. `OPENAI_BASE_URL`. Hat eine Übersetzung ein `[` oder einen Platzhalter verloren, wird sie noch einmal einzeln angefragt (notfalls Zeile für Zeile); was kaputt bleibt, nennt die Statuszeile |
 | KI-API-Schlüssel | Schlüssel des Dienstes oder `OPENAI_API_KEY`; lokale Server brauchen keinen |
 | KI-Modell | Name des Modells beim Dienst, z.B. `gpt-5-mini`, `mistral-large-latest`, bei Ollama z.B. `llama3.3` (`ollama list` zeigt die installierten); oder `OPENAI_MODEL` |
 

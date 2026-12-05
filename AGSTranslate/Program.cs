@@ -529,6 +529,7 @@ namespace AGSTranslate
 
             List<string> keys = doc.Entries.Where(e => string.IsNullOrEmpty(e.Value)).Select(e => e.Key).ToList();
             int done = 0;
+            var broken = new List<(string Original, string Problem)>();
             try
             {
                 string service = Option("--service") ?? MachineTranslators.Google;
@@ -545,7 +546,7 @@ namespace AGSTranslate
                     doc.Entries[keys[i]] = text;
                     if (++done % 50 == 0)
                         Console.Error.WriteLine($"  {done}/{keys.Count}");
-                }).GetAwaiter().GetResult();
+                }, default, (i, problem) => broken.Add((keys[i], problem))).GetAwaiter().GetResult();
             }
             catch (Exception ex) when (ex is MachineTranslationException or System.Net.Http.HttpRequestException)
             {
@@ -557,6 +558,12 @@ namespace AGSTranslate
 
             PrintWarnings(TrsFile.Write(outFile, doc));
             Console.WriteLine($"{done} entries translated → {outFile}");
+            if (broken.Count > 0)
+            {
+                Console.Error.WriteLine($"Warning: {broken.Count} translations lost AGS markup even when asked again; fix them by hand:");
+                foreach (var (original, problem) in broken)
+                    Console.Error.WriteLine($"  {original}\n    → {problem}");
+            }
             return done == keys.Count ? ExitOk : ExitError;
         }
 
