@@ -491,7 +491,9 @@ Voice-Präfixe, Leerzeichen am Rand, `[`-Umbrüche und Platzhalter bleiben erhal
 der Dienst mittendrin ab oder hältst du den Lauf mit Strg+C an, schreibt AGSTranslate die bis dahin
 übersetzten Einträge trotzdem und endet mit Code 2. Bei langen Läufen wird die Ausgabedatei außerdem alle
 250 Einträge zwischengespeichert. Übersieht ein Sprachmodell in einem Block eine Zeile, fragt AGSTranslate
-den Block in Hälften erneut an. Danach mit `check` prüfen.
+den Block in Hälften erneut an. Liegt die Kontextdatei (`Name.context.json`, von `extract`) neben der
+TRS, wird ein Satz, den dieselbe Figur
+mehrmals sagt, überall gleich übersetzt (außer die Anrede du/Sie unterscheidet sich). Danach mit `check` prüfen.
 
 ### mcp – als MCP-Server für KI-Programme
 

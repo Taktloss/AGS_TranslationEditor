@@ -69,7 +69,8 @@ namespace AGS_TranslationEditor.ViewModels
             _main.Entries.Where(e => e.OriginInfo?.Source == nameof(TextSource.CharacterName)).Select(e => TextEscaping.ToRuntime(e.Key)),
             _main.Entries.Select(e => e.Key));
 
-        private MachineTranslationOptions Options(string? glossaryPath, IReadOnlyList<string?>? lineNotes = null, IReadOnlyList<string>? names = null) => new()
+        private MachineTranslationOptions Options(string? glossaryPath, IReadOnlyList<string?>? lineNotes = null, IReadOnlyList<string>? names = null,
+            IReadOnlyList<string?>? speakers = null) => new()
         {
             Names = names ?? Array.Empty<string>(),
             SourceLanguage = Settings.MtSourceLanguage,
@@ -78,6 +79,7 @@ namespace AGS_TranslationEditor.ViewModels
             GameTitle = _main.GetDocument().Options.GameName,
             Glossary = glossaryPath != null ? Glossary.Read(glossaryPath) : null,
             LineNotes = lineNotes,
+            Speakers = speakers,
         };
 
         /// <summary>
@@ -115,7 +117,9 @@ namespace AGS_TranslationEditor.ViewModels
             _main.EnsureContextLoaded();
             bool withNotes = translator is ILanguageModel && entries.Any(e => e.OriginInfo != null);
             var options = Options(glossaryPath, withNotes ? entries.Select(e => e.OriginInfo?.Note()).ToList() : null,
-                translator is ILanguageModel ? CharacterNameWords() : null);
+                translator is ILanguageModel ? CharacterNameWords() : null,
+                // A line the same character says twice gets one wording
+                entries.Any(e => e.OriginInfo?.Speaker != null) ? entries.Select(e => e.OriginInfo?.Speaker).ToList() : null);
 
             if (_main.IsAiBusy)
                 return;

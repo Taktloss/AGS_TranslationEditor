@@ -520,6 +520,8 @@ namespace AGSTranslate
             PrintWarnings(doc.ReadWarnings);
             ApplyEncodingOption(doc.Options);
             string? glossaryFile = Option("--glossary");
+            Dictionary<string, TextOrigin>? context = TextContext.Read(TextContext.PathFor(inFile));
+            List<string> keys = doc.Entries.Where(e => string.IsNullOrEmpty(e.Value)).Select(e => e.Key).ToList();
             var mtOptions = new MachineTranslationOptions
             {
                 SourceLanguage = Option("--from") is { } from && !from.Equals("auto", StringComparison.OrdinalIgnoreCase) ? from : options.Contains("--from") ? "" : "en",
@@ -527,10 +529,10 @@ namespace AGSTranslate
                 Formality = options.Contains("--informal") ? Formality.Informal : options.Contains("--formal") ? Formality.Formal : Formality.Default,
                 GameTitle = doc.Options.GameName,
                 Glossary = glossaryFile != null ? Glossary.Read(glossaryFile) : null,
-                Names = CharacterNameWords(doc, TextContext.Read(TextContext.PathFor(inFile))),
+                Names = CharacterNameWords(doc, context),
+                // From the context file next to the TRS: a line the same character says twice gets one wording
+                Speakers = context == null ? null : keys.Select(k => context.TryGetValue(k, out TextOrigin? o) ? o.Speaker : null).ToList(),
             };
-
-            List<string> keys = doc.Entries.Where(e => string.IsNullOrEmpty(e.Value)).Select(e => e.Key).ToList();
             int done = 0;
             var broken = new List<(string Original, string Problem)>();
             // Ctrl+C, closing the terminal or a kill stop the run but keep what is translated
