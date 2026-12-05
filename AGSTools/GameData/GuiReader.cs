@@ -148,6 +148,9 @@ namespace AGSTools
             }
         }
 
+        /// <summary>The text the AGS editor gives a new button.</summary>
+        internal const string UnnamedButtonText = "New Button";
+
         private void ReadButton(List<GuiText> texts)
         {
             var control = ReadControlBase();
@@ -164,7 +167,10 @@ namespace AGSTools
             string text = Legacy ? _r.ReadFixedString(50) : _r.ReadPrefixedString();
             if (_version >= V272a)
                 _r.Skip((Legacy ? 2 : 1) * 4); // alignment (+ reserved)
-            Add(texts, GuiTextKind.Button, control, text, font);
+            // The engine never draws the editor's default "New Button" on a button with an image
+            // (GUIButton::_unnamed), so there is nothing to translate
+            if (!(image > 0 && text == UnnamedButtonText))
+                Add(texts, GuiTextKind.Button, control, text, font);
         }
 
         private void ReadLabel(List<GuiText> texts)

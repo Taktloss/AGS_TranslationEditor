@@ -105,10 +105,10 @@ namespace TranslationApi
             }
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
             {
-                throw new MachineTranslationException($"{service}'s answer is not in the expected format.", ex);
+                throw new UnexpectedAnswerException($"{service}'s answer is not in the expected format.", ex);
             }
             if (translations.Count != expectedCount)
-                throw new MachineTranslationException($"{service} returned {translations.Count} translations for {expectedCount} lines.");
+                throw new UnexpectedAnswerException($"{service} returned {translations.Count} translations for {expectedCount} lines.");
             return translations;
         }
 

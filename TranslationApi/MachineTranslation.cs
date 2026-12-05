@@ -72,6 +72,15 @@ namespace TranslationApi
         public MachineTranslationException(string message, Exception? inner = null) : base(message, inner) { }
     }
 
+    /// <summary>
+    /// The service answered, but the answer does not fit the request: lines missing or merged, not the
+    /// expected format, or cut off. Asking again with fewer lines usually works.
+    /// </summary>
+    public sealed class UnexpectedAnswerException : MachineTranslationException
+    {
+        public UnexpectedAnswerException(string message, Exception? inner = null) : base(message, inner) { }
+    }
+
     public static class MachineTranslation
     {
         /// <summary>
@@ -80,11 +89,12 @@ namespace TranslationApi
         /// so the finished part is kept when a later batch fails.
         /// A translation that broke the AGS markup ("[", "%s", "@TOKEN@") is asked for once more on its own;
         /// if it is still broken it is kept and <paramref name="onMarkupProblem"/> gets (index, what is wrong).
+        /// A batch whose answer does not fit (a line missing, cut off) is asked for again in halves.
         /// </summary>
         public static async Task TranslateAsync(IMachineTranslator translator, IReadOnlyList<string> texts, MachineTranslationOptions options,
             Action<int, string> onTranslated, CancellationToken cancellationToken = default, Action<int, string>? onMarkupProblem = null)
         {
-            var pending = new List<(int Index, string Prefix, string Lead, string Core, string Trail)>();
+            var pending = new List<Pending>();
             for (int i = 0; i < texts.Count; i++)
             {
                 (string prefix, string body) = AgsMarkup.SplitVoicePrefix(texts[i]);
@@ -95,37 +105,69 @@ namespace TranslationApi
                     continue;
                 }
                 string lead = body[..body.IndexOf(core, StringComparison.Ordinal)];
-                pending.Add((i, prefix, lead, core, body[(lead.Length + core.Length)..]));
+                pending.Add(new Pending(i, prefix, lead, core, body[(lead.Length + core.Length)..]));
             }
 
             foreach (var batch in pending.Chunk(Math.Max(1, translator.MaxBatchSize)))
+                await TranslateBatchAsync(translator, batch, options, onTranslated, onMarkupProblem, cancellationToken).ConfigureAwait(false);
+        }
+
+        private readonly record struct Pending(int Index, string Prefix, string Lead, string Core, string Trail);
+
+        private static MachineTranslationOptions NotesFor(MachineTranslationOptions options, IEnumerable<Pending> texts) =>
+            options.LineNotes == null ? options
+                : options.WithLineNotes(texts.Select(p => p.Index < options.LineNotes.Count ? options.LineNotes[p.Index] : null).ToList());
+
+        private static async Task TranslateBatchAsync(IMachineTranslator translator, Pending[] batch, MachineTranslationOptions options,
+            Action<int, string> onTranslated, Action<int, string>? onMarkupProblem, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<string> result;
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                // The notes belong to all texts: hand on those of this batch
-                MachineTranslationOptions batchOptions = options.LineNotes == null ? options
-                    : options.WithLineNotes(batch.Select(p => p.Index < options.LineNotes.Count ? options.LineNotes[p.Index] : null).ToList());
-                IReadOnlyList<string> result = await translator.TranslateAsync(batch.Select(p => p.Core).ToList(), batchOptions, cancellationToken).ConfigureAwait(false);
+                result = await translator.TranslateAsync(batch.Select(p => p.Core).ToList(), NotesFor(options, batch), cancellationToken).ConfigureAwait(false);
                 if (result.Count != batch.Length)
-                    throw new MachineTranslationException($"{translator.Name} returned {result.Count} translations for {batch.Length} texts.");
-                for (int i = 0; i < batch.Length; i++)
+                    throw new UnexpectedAnswerException($"{translator.Name} returned {result.Count} translations for {batch.Length} texts.");
+            }
+            catch (UnexpectedAnswerException) when (batch.Length > 1)
+            {
+                // Models sometimes skip or merge a line in a long batch; in halves they usually manage
+                int half = batch.Length / 2;
+                await TranslateBatchAsync(translator, batch[..half], options, onTranslated, onMarkupProblem, cancellationToken).ConfigureAwait(false);
+                await TranslateBatchAsync(translator, batch[half..], options, onTranslated, onMarkupProblem, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            for (int i = 0; i < batch.Length; i++)
+            {
+                var p = batch[i];
+                string translated = result[i].Trim(' ');
+                if (AgsMarkup.Problem(p.Core, translated) != null)
                 {
-                    var p = batch[i];
-                    string translated = result[i].Trim(' ');
-                    if (AgsMarkup.Problem(p.Core, translated) != null)
-                    {
-                        // Small models often drop a "[" or mix up placeholders in a long batch; alone they do better
-                        MachineTranslationOptions single = options.LineNotes == null ? options
-                            : options.WithLineNotes(new[] { p.Index < options.LineNotes.Count ? options.LineNotes[p.Index] : null });
-                        IReadOnlyList<string> again = await translator.TranslateAsync(new[] { p.Core }, single, cancellationToken).ConfigureAwait(false);
-                        if (again.Count == 1 && AgsMarkup.Problem(p.Core, again[0].Trim(' ')) == null)
-                            translated = again[0].Trim(' ');
-                        else if (await ByLines(translator, p.Core, single, cancellationToken).ConfigureAwait(false) is string byLines)
-                            translated = byLines;
-                    }
-                    onTranslated(p.Index, p.Prefix + p.Lead + translated + p.Trail);
-                    if (AgsMarkup.Problem(p.Core, translated) is string problem)
-                        onMarkupProblem?.Invoke(p.Index, problem);
+                    // Small models often drop a "[" or mix up placeholders in a long batch; alone they do better
+                    MachineTranslationOptions single = NotesFor(options, new[] { p });
+                    string? again = await TranslateOneAsync(translator, p.Core, single, cancellationToken).ConfigureAwait(false);
+                    if (again != null && AgsMarkup.Problem(p.Core, again) == null)
+                        translated = again;
+                    else if (await ByLines(translator, p.Core, single, cancellationToken).ConfigureAwait(false) is string byLines)
+                        translated = byLines;
                 }
+                onTranslated(p.Index, p.Prefix + p.Lead + translated + p.Trail);
+                if (AgsMarkup.Problem(p.Core, translated) is string problem)
+                    onMarkupProblem?.Invoke(p.Index, problem);
+            }
+        }
+
+        /// <summary>One text asked for again; null if the answer does not fit (the first translation is kept then).</summary>
+        private static async Task<string?> TranslateOneAsync(IMachineTranslator translator, string text, MachineTranslationOptions options, CancellationToken cancellationToken)
+        {
+            try
+            {
+                IReadOnlyList<string> result = await translator.TranslateAsync(new[] { text }, options, cancellationToken).ConfigureAwait(false);
+                return result.Count == 1 ? result[0].Trim(' ') : null;
+            }
+            catch (UnexpectedAnswerException)
+            {
+                return null;
             }
         }
 
@@ -144,8 +186,7 @@ namespace TranslationApi
             var seen = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (index, line) in filled)
             {
-                IReadOnlyList<string> result = await translator.TranslateAsync(new[] { line }, options, cancellationToken).ConfigureAwait(false);
-                string translated = result.Count == 1 ? result[0].Trim(' ') : "";
+                string translated = await TranslateOneAsync(translator, line, options, cancellationToken).ConfigureAwait(false) ?? "";
                 // Different lines with the same translation: the model did not translate the line alone
                 if (translated.Length == 0 || seen.TryGetValue(translated, out string? other) && other != line)
                     return null;

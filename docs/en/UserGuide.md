@@ -767,6 +767,7 @@ translation, for example, the check found "Was wollen **sie** wissen?" and a lin
   (Blackwell's GUI only contains placeholders like "New Button") – the check can't see those; only
   testing ([chapter 12](#12-testing-games-and-finding-problems)) or
   [live mode](#13-live-mode-correcting-the-translation-while-playing-linux) helps there.
+  The engine never shows the placeholder "New Button" on image buttons, so it is not extracted at all.
 - Labels with `@OVERHOTSPOT@` (shows the name under the mouse cursor) are checked with every
   translated hotspot, object, character and item name.
 

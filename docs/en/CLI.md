@@ -485,8 +485,10 @@ Translating 1532 empty entries with DeepL (en → de)
 
 Voice prefixes, spaces at the edges, `[` line breaks and placeholders are kept (details in
 [chapter 16 of the user guide](UserGuide.md#16-machine-translation-deepl-claude-google)). If the
-service stops halfway, AGSTranslate still writes the entries translated up to then and exits with
-code 2. Check the result with `check` afterwards.
+service stops halfway or you stop the run with Ctrl+C, AGSTranslate still writes the entries
+translated up to then and exits with code 2. On long runs the output file is also saved every 250
+entries. If a language model skips a line in a batch, AGSTranslate asks for the batch again in halves.
+Check the result with `check` afterwards.
 
 ### mcp – MCP server for AI programs
 
