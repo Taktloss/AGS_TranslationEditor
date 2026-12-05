@@ -285,10 +285,11 @@ namespace AGSTools
                     z.ReadExactly(output);
                     return output;
                 }
+                case CompressionLzw:
+                    // The same LZ77 variant as room backgrounds (lzw.cpp in the engine), over the raw pixel bytes
+                    return AgsLzw.Decode(data, total, out _);
                 default:
-                    throw new AgsFormatException(compression == CompressionLzw
-                        ? "LZW-compressed sprites are not supported yet."
-                        : $"Unknown sprite compression {compression}.");
+                    throw new AgsFormatException($"Unknown sprite compression {compression}.");
             }
         }
 
