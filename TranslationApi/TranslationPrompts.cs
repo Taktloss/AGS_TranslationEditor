@@ -62,6 +62,13 @@ namespace TranslationApi
             sb.AppendLine("- Names of characters and places stay as they are unless the glossary says otherwise.");
             AppendFormality(sb, options);
 
+            var names = options.Names
+                .Where(n => options.Glossary?.Terms.Any(t => t.Original.Equals(n, StringComparison.OrdinalIgnoreCase)) != true)
+                .Where(n => texts.Any(text => AGSTools.NameWords.In(new[] { n }, text).Any()))
+                .ToList();
+            if (names.Count > 0)
+                sb.AppendLine($"- These are names in this game; keep them as they are (a grammatical ending is fine), even where they look like ordinary words: {string.Join(", ", names)}.");
+
             var terms = options.Glossary?.Terms.Where(t => texts.Any(text => text.Contains(t.Original, StringComparison.OrdinalIgnoreCase))).ToList();
             if (terms is { Count: > 0 })
             {

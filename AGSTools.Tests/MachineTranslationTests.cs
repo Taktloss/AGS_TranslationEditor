@@ -1,3 +1,4 @@
+using AGSTools;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -123,6 +124,67 @@ public class MachineTranslationTests
         Assert.Equal(new[] { (1, "missing %d; added %s") }, problems);
         // One batch, then each broken text alone once
         Assert.Equal(new[] { 3, 1, 1 }, translator.Batches.Select(b => b.Count));
+    }
+
+    [Fact]
+    public async Task A_line_in_Sie_although_du_was_asked_for_is_asked_for_again_alone()
+    {
+        var translator = new ScriptedTranslator(new()
+        {
+            ["Can you help me?"] = new(new[] { "Können Sie mir helfen?", "Kannst du mir helfen?" }),
+            ["Where are you going?"] = new(new[] { "Wohin gehen Sie?" }), // stays formal: kept, nothing better
+            ["They are here."] = new(new[] { "Sie sind hier." }), // "Sie" at the start may be "they"
+        });
+        string[] texts = { "Can you help me?", "Where are you going?", "They are here." };
+        var results = new string[texts.Length];
+
+        await MachineTranslation.TranslateAsync(translator, texts,
+            new MachineTranslationOptions { TargetLanguage = "de", Formality = Formality.Informal }, (i, t) => results[i] = t);
+
+        Assert.Equal(new[] { "Kannst du mir helfen?", "Wohin gehen Sie?", "Sie sind hier." }, results);
+        Assert.Equal(new[] { 3, 1, 1 }, translator.Batches.Select(b => b.Count));
+    }
+
+    [Fact]
+    public async Task Sie_is_fine_when_du_was_not_asked_for()
+    {
+        var translator = new ScriptedTranslator(new() { ["Can you help me?"] = new(new[] { "Können Sie mir helfen?" }) });
+        var results = new string[1];
+        await MachineTranslation.TranslateAsync(translator, new[] { "Can you help me?" },
+            new MachineTranslationOptions { TargetLanguage = "de", Formality = Formality.Formal }, (i, t) => results[i] = t);
+
+        Assert.Equal("Können Sie mir helfen?", results[0]);
+        Assert.Single(translator.Batches);
+    }
+
+    [Fact]
+    public void Name_words_are_the_capitalized_parts_of_character_names_the_game_never_writes_in_lower_case()
+    {
+        string[] characters = { "Rosangela Blackwell", "The Deacon", "Officer", "Bus driver", "cEgo", "Al" };
+        string[] texts = { "The Deacon made them go away.", "Ask the officer.", "I missed the bus.", "Rosangela Blackwell?" };
+
+        var names = NameWords.FromCharacters(characters, texts);
+
+        // "The" and "Officer"/"Bus" are words the game also writes in lower case; "Al" is too short to tell
+        Assert.Equal(new[] { "Rosangela", "Blackwell", "Deacon" }, names);
+    }
+
+    [Fact]
+    public void The_prompt_names_only_the_names_in_the_batch_and_leaves_glossary_terms_to_the_glossary()
+    {
+        var options = new MachineTranslationOptions
+        {
+            TargetLanguage = "de",
+            Names = new[] { "Deacon", "Rosa", "Lauren" },
+            Glossary = Glossary.Parse(new[] { "Rosa = Rosa" }),
+        };
+
+        string system = TranslationPrompts.TranslateSystem(options, new[] { "The Deacon and Rosa.", "Deaconess" });
+
+        Assert.Contains("keep them as they are", system);
+        Assert.Contains(": Deacon.", system);
+        Assert.DoesNotContain("Lauren", system);
+        Assert.Contains("- Rosa = Rosa", system);
     }
 
     [Fact]
