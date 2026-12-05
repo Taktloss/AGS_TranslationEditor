@@ -165,7 +165,7 @@ namespace TranslationApi
                 if (message.TryGetProperty("refusal", out JsonElement refusal) && refusal.ValueKind == JsonValueKind.String)
                     throw new MachineTranslationException($"{_model} declined to answer: {refusal.GetString()}");
                 if (choice.TryGetProperty("finish_reason", out JsonElement finish) && finish.GetString() == "length")
-                    throw new MachineTranslationException($"The answer of {_model} was cut off; the lines are too long for one request.");
+                    throw new UnexpectedAnswerException($"The answer of {_model} was cut off; the lines are too long for one request.");
                 return TranslationPrompts.StripCodeFence(message.GetProperty("content").GetString() ?? "");
             }
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)

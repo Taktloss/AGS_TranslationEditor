@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
 using AGSTools;
 using TranslationApi;
 
@@ -530,6 +532,16 @@ namespace AGSTranslate
             List<string> keys = doc.Entries.Where(e => string.IsNullOrEmpty(e.Value)).Select(e => e.Key).ToList();
             int done = 0;
             var broken = new List<(string Original, string Problem)>();
+            // Ctrl+C, closing the terminal or a kill stop the run but keep what is translated
+            using var stop = new CancellationTokenSource();
+            void Stop(PosixSignalContext context)
+            {
+                context.Cancel = true;
+                stop.Cancel();
+            }
+            using var onInterrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+            using var onTerminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+            using var onHangUp = PosixSignalRegistration.Create(PosixSignal.SIGHUP, Stop);
             try
             {
                 string service = Option("--service") ?? MachineTranslators.Google;
@@ -546,7 +558,17 @@ namespace AGSTranslate
                     doc.Entries[keys[i]] = text;
                     if (++done % 50 == 0)
                         Console.Error.WriteLine($"  {done}/{keys.Count}");
-                }, default, (i, problem) => broken.Add((keys[i], problem))).GetAwaiter().GetResult();
+                    // Saved now and then, so even a crash or a hard kill loses little of a long run
+                    if (done % 250 == 0)
+                        TrsFile.Write(outFile, doc);
+                }, stop.Token, (i, problem) => broken.Add((keys[i], problem))).GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                Console.Error.WriteLine("Stopped.");
+                if (done == 0)
+                    return ExitError;
+                Console.Error.WriteLine($"Writing the {done} entries translated so far.");
             }
             catch (Exception ex) when (ex is MachineTranslationException or System.Net.Http.HttpRequestException)
             {

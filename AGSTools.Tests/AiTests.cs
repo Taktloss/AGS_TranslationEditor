@@ -91,7 +91,7 @@ public class AiTests
         {
             choices = new[] { new { message = new { content = "{\"transl" }, finish_reason = "length" } },
         }))));
-        await Assert.ThrowsAsync<MachineTranslationException>(() => cutOff.TranslateAsync(new[] { "a" }, new MachineTranslationOptions()));
+        await Assert.ThrowsAsync<UnexpectedAnswerException>(() => cutOff.TranslateAsync(new[] { "a" }, new MachineTranslationOptions()));
 
         Assert.Throws<MachineTranslationException>(() => new OpenAiCompatibleTranslator("ftp://x", null, "m"));
         Assert.Throws<MachineTranslationException>(() => new OpenAiCompatibleTranslator(null, null, " "));

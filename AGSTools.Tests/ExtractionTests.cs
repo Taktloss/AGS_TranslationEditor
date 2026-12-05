@@ -37,6 +37,20 @@ public class ExtractionTests
         Assert.Empty(result.Warnings);
     }
 
+    [Theory]
+    [InlineData(5, false)] // an image button never draws "New Button" (GUIButton::_unnamed)
+    [InlineData(0, true)]  // a text button does
+    public void The_default_button_text_is_extracted_only_where_the_engine_shows_it(int image, bool shown)
+    {
+        var b = new GameDataBuilder { Title = "Sample", UniqueIdBytes = new byte[] { 1, 0, 0, 0 } };
+        b.Buttons.AddRange(new[] { "New Button", "Quit" });
+        b.ButtonImages.AddRange(new[] { (image, 0, 0), (6, 0, 0) });
+        var texts = ExtractFrom(b).Texts.Select(t => t.Text).ToList();
+
+        Assert.Equal(shown, texts.Contains("New Button"));
+        Assert.Contains("Quit", texts); // an image button with its own text keeps it
+    }
+
     [Fact]
     public void Skips_texts_that_cannot_or_need_not_be_translated()
     {

@@ -779,6 +779,8 @@ Zeile, die einmal „Wenn Sie hier wohnen würden…“ und einmal „Wenn du hi
   (bei Blackwell stehen im GUI nur Platzhalter wie „New Button“) – die kann die Prüfung nicht sehen;
   dafür hilft nur Testen ([Kapitel 12](#12-spiele-testen-und-fehler-suchen)) oder der
   [Live-Modus](#13-live-modus-übersetzung-beim-spielen-korrigieren-linux).
+  Den Platzhalter „New Button“ auf Bild-Buttons zeigt die Engine nie an; er wird deshalb gar nicht
+  erst ausgelesen.
 - Labels mit `@OVERHOTSPOT@` (zeigt den Namen unter dem Mauszeiger) werden mit jedem übersetzten
   Hotspot-, Objekt-, Figuren- und Gegenstandsnamen geprüft.
 

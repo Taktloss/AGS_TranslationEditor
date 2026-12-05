@@ -488,8 +488,10 @@ Translating 1532 empty entries with DeepL (en → de)
 
 Voice-Präfixe, Leerzeichen am Rand, `[`-Umbrüche und Platzhalter bleiben erhalten (Einzelheiten in
 [Kapitel 16 der Anleitung](Anleitung.md#16-maschinelle-übersetzung-deepl-claude-google)). Bricht
-der Dienst mittendrin ab, schreibt AGSTranslate die bis dahin übersetzten Einträge trotzdem und
-endet mit Code 2. Danach mit `check` prüfen.
+der Dienst mittendrin ab oder hältst du den Lauf mit Strg+C an, schreibt AGSTranslate die bis dahin
+übersetzten Einträge trotzdem und endet mit Code 2. Bei langen Läufen wird die Ausgabedatei außerdem alle
+250 Einträge zwischengespeichert. Übersieht ein Sprachmodell in einem Block eine Zeile, fragt AGSTranslate
+den Block in Hälften erneut an. Danach mit `check` prüfen.
 
 ### mcp – als MCP-Server für KI-Programme
 

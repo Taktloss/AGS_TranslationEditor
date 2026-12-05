@@ -54,6 +54,45 @@ public class MachineTranslationTests
         }
     }
 
+    /// <summary>Drops the last line whenever it gets more than <c>maxLines</c>, like a model losing track.</summary>
+    private sealed class ForgetfulTranslator(int maxLines) : IMachineTranslator
+    {
+        public List<int> BatchSizes { get; } = new();
+        public string Name => "Forgetful";
+        public int MaxBatchSize => 8;
+
+        public Task<IReadOnlyList<string>> TranslateAsync(IReadOnlyList<string> texts, MachineTranslationOptions options, CancellationToken cancellationToken = default)
+        {
+            BatchSizes.Add(texts.Count);
+            var result = texts.Select(t => "DE " + t).ToList();
+            if (texts.Count > maxLines)
+                result.RemoveAt(result.Count - 1);
+            return Task.FromResult<IReadOnlyList<string>>(result);
+        }
+    }
+
+    [Fact]
+    public async Task A_batch_with_a_line_missing_is_asked_for_again_in_halves()
+    {
+        var texts = Enumerable.Range(1, 10).Select(i => $"Line {i}").ToList();
+        var translator = new ForgetfulTranslator(maxLines: 2);
+        var done = new Dictionary<int, string>();
+        await MachineTranslation.TranslateAsync(translator, texts, new MachineTranslationOptions(), (i, t) => done[i] = t);
+
+        Assert.Equal(texts.Select(t => "DE " + t), Enumerable.Range(0, 10).Select(i => done[i]));
+        // 8 → 4 → 2 + 2, then the last 2 in one go
+        Assert.Equal(new[] { 8, 4, 2, 2, 4, 2, 2, 2 }, translator.BatchSizes);
+    }
+
+    [Fact]
+    public async Task A_single_line_that_still_does_not_fit_stops_the_run()
+    {
+        var translator = new ForgetfulTranslator(maxLines: 0);
+        var ex = await Assert.ThrowsAsync<UnexpectedAnswerException>(() =>
+            MachineTranslation.TranslateAsync(translator, new[] { "Hello", "Bye" }, new MachineTranslationOptions(), (i, t) => { }));
+        Assert.Contains("0 translations for 1 texts", ex.Message);
+    }
+
     [Theory]
     [InlineData("Open the door[and look.", "Öffne die Tür[und schau.", null)]
     [InlineData("Open the door[and look.", "Öffne die Tür und schau.", "line breaks \"[\": 1 in the original, 0 in the translation")]
@@ -270,7 +309,7 @@ public class MachineTranslationTests
     [Fact]
     public void Claude_answer_with_the_wrong_number_of_lines_is_rejected()
     {
-        Assert.Throws<MachineTranslationException>(() => ClaudeTranslator.ParseResponse("""{"translations":["a"]}""", 2));
-        Assert.Throws<MachineTranslationException>(() => ClaudeTranslator.ParseResponse("not json", 1));
+        Assert.Throws<UnexpectedAnswerException>(() => ClaudeTranslator.ParseResponse("""{"translations":["a"]}""", 2));
+        Assert.Throws<UnexpectedAnswerException>(() => ClaudeTranslator.ParseResponse("not json", 1));
     }
 }
